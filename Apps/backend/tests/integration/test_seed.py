@@ -1,0 +1,174 @@
+"""Seed sintetis deterministik (T025; FR-037, research R21, KT-23, KT-27, KT-28)."""
+
+import json
+from collections import Counter
+
+import pytest
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app import seed as seed_module
+from app.models.audit import AuditEvent
+from app.models.businesses import Business
+from app.models.identity import BusinessIdentity
+from app.models.revisions import BusinessRevision
+from app.models.users import User
+from app.models.wilayah import District, Village
+from app.services.audit import ACTOR_LABELS, IDENTITY_FIELDS, VALUE_ALLOWLIST
+
+SEED_PASSWORD = "kata-sandi-seed-uji"
+TABLES = (
+    "reference_versions", "districts", "villages", "users", "businesses", "business_identity",
+    "business_revisions", "audit_events",
+)
+
+
+def _run(session: Session) -> None:
+    seed_module.seed(session, SEED_PASSWORD, reset=True)
+    session.commit()
+
+
+def _snapshot(session: Session) -> dict:
+    counts = {t: session.scalar(text(f"SELECT count(*) FROM {t}")) for t in TABLES}
+    ids = {
+        "users": sorted(str(i) for i in session.scalars(select(User.id))),
+        "businesses": sorted(str(i) for i in session.scalars(select(Business.id))),
+    }
+    return {"counts": counts, "ids": ids}
+
+
+@pytest.fixture
+def seeded(db_session: Session) -> Session:
+    _run(db_session)
+    return db_session
+
+
+def test_reset_twice_gives_same_ids_and_counts(seeded: Session) -> None:
+    first = _snapshot(seeded)
+    _run(seeded)
+    assert _snapshot(seeded) == first
+
+
+def test_regions_three_villages_two_districts(seeded: Session) -> None:
+    assert seeded.scalar(select(func.count()).select_from(District)) == 2
+    villages = {v.name: v for v in seeded.scalars(select(Village))}
+    assert set(villages) == {"Desa Contoh A", "Desa Contoh A2", "Desa Contoh B"}
+    assert villages["Desa Contoh A"].district_code == villages["Desa Contoh A2"].district_code
+    assert villages["Desa Contoh A"].district_code != villages["Desa Contoh B"].district_code
+
+
+def test_four_accounts_and_a2_without_operator(seeded: Session) -> None:
+    users = seeded.scalars(select(User)).all()
+    assert sorted(u.username for u in users) == [
+        "operator.desa.a", "operator.desa.b", "pimpinan", "staf.dinas",
+    ]
+    a2 = seeded.scalar(select(Village).where(Village.name == "Desa Contoh A2"))
+    assert a2 is not None
+    assert all(u.village_code != a2.code for u in users)
+    assert all(SEED_PASSWORD not in u.password_hash for u in users)
+
+
+def test_businesses_seed_properties(seeded: Session) -> None:
+    businesses = seeded.scalars(select(Business)).all()
+    assert len(businesses) >= 6
+    identities = {i.business_id: i for i in seeded.scalars(select(BusinessIdentity))}
+    for business in businesses:
+        identity = identities[business.id]
+        assert identity.nik and identity.nik.startswith("0999") and len(identity.nik) == 16
+        assert business.data_origin == "DATA_AWAL_SINTETIS"
+        assert business.last_verified_at is None and business.verified_by is None
+        assert business.revision == 1
+        assert business.created_by is None and business.updated_by is None
+    # Nol awal utuh pada NIK, NIB, dan telepon.
+    assert any(b.nib and b.nib.startswith("0") for b in businesses)
+    assert any(i.phone and i.phone.startswith("0800") for i in identities.values())
+
+
+def test_duplicate_trigger_pairs_present(seeded: Session) -> None:
+    rows = seeded.execute(
+        select(Business.village_code, BusinessIdentity.nik, BusinessIdentity.owner_name_norm,
+               Business.business_name_norm)
+        .join(BusinessIdentity, BusinessIdentity.business_id == Business.id)
+    ).all()
+    nik_counts = Counter((r.village_code, r.nik) for r in rows)
+    name_counts = Counter((r.village_code, r.owner_name_norm, r.business_name_norm) for r in rows)
+    assert any(n > 1 for n in nik_counts.values()), "pasangan NIK sama dalam satu desa"
+    assert any(n > 1 for n in name_counts.values()), "pasangan nama sama setelah normalisasi"
+
+
+def test_one_revision_per_business_with_seed_origin(seeded: Session) -> None:
+    for business in seeded.scalars(select(Business)):
+        revisions = seeded.scalars(
+            select(BusinessRevision).where(BusinessRevision.business_id == business.id)
+        ).all()
+        assert len(revisions) == 1
+        revision = revisions[0]
+        assert revision.revision == 1 and revision.created_by is None
+        assert revision.business_snapshot["data_origin"] == "DATA_AWAL_SINTETIS"
+        assert "nik" not in revision.business_snapshot
+        assert revision.identity_snapshot["nik"] == seeded.get(BusinessIdentity, business.id).nik
+
+
+def test_one_system_created_audit_per_business(seeded: Session) -> None:
+    identities = seeded.scalars(select(BusinessIdentity)).all()
+    free_texts = [
+        value
+        for b in seeded.scalars(select(Business))
+        for value in (b.business_name, b.business_type_raw, b.main_product_description, b.nib)
+        if value
+    ]
+    for business in seeded.scalars(select(Business)):
+        events = seeded.scalars(
+            select(AuditEvent).where(AuditEvent.business_id == business.id)
+        ).all()
+        assert len(events) == 1
+        event = events[0]
+        assert event.action == "BUSINESS_CREATED"
+        assert event.actor_kind == "SISTEM_DATA_AWAL" and event.actor_user_id is None
+        assert ACTOR_LABELS[event.actor_kind] == "sistem (data awal sintetis)"
+        assert event.reason == "DATA_AWAL_SINTETIS"
+        assert event.revision_before is None and event.revision_after == 1
+        changes = {c["field"]: c for c in event.changes}
+        assert changes["data_origin"] == {
+            "field": "data_origin", "old": None, "new": "DATA_AWAL_SINTETIS",
+        }
+        for change in event.changes:
+            if "old" in change or "new" in change:
+                assert change["field"] in VALUE_ALLOWLIST
+            elif change.get("identity"):
+                assert change["field"] in IDENTITY_FIELDS
+            else:
+                assert change == {"field": change["field"], "redacted": True}
+    # Tidak ada nilai identitas, NIB, atau teks bebas di audit.
+    dumped = json.dumps([e.changes for e in seeded.scalars(select(AuditEvent))])
+    for identity in identities:
+        for value in (identity.nik, identity.owner_name, identity.phone, identity.address):
+            assert value is None or value not in dumped
+    for value in free_texts:
+        assert value not in dumped
+
+
+def test_seed_fails_clearly_without_password(db_session: Session) -> None:
+    with pytest.raises(seed_module.SeedError, match="SEED_DEMO_PASSWORD"):
+        seed_module.seed(db_session, "", reset=True)
+    assert db_session.scalar(select(func.count()).select_from(User)) == 0
+
+
+def test_main_exits_with_message_without_password(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class _Settings:
+        SEED_DEMO_PASSWORD = ""
+
+    monkeypatch.setattr(seed_module, "get_settings", lambda: _Settings())
+    # Gagal sebelum menyentuh basis data mana pun.
+    monkeypatch.setattr(seed_module, "new_session", lambda: pytest.fail("DB tidak boleh dibuka"))
+    with pytest.raises(SystemExit) as info:
+        seed_module.main(["--reset"])
+    assert info.value.code == 1
+    assert "SEED_DEMO_PASSWORD" in capsys.readouterr().err
+
+
+def test_seed_without_reset_refuses_existing_data(seeded: Session) -> None:
+    with pytest.raises(seed_module.SeedError, match="--reset"):
+        seed_module.seed(seeded, SEED_PASSWORD, reset=False)

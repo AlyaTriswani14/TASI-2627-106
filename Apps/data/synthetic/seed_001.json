@@ -1,0 +1,93 @@
+{
+  "_keterangan": "Data awal SINTETIS fitur 001 (FR-037, research R21, KT-23). Semua nama, kode wilayah, NIK, NIB, telepon, dan alamat adalah rekaan; NIK berawalan 0999 (tidak ada provinsi berkode 09/99), telepon 0800 (bebas pulsa). Tidak berasal dari data dinas. Kata sandi akun diambil dari SEED_DEMO_PASSWORD di Apps/.env.",
+  "region_reference": {
+    "key": "wilayah:contoh-2026-11",
+    "kind": "WILAYAH",
+    "version_label": "contoh-2026-11",
+    "source": "Referensi wilayah sintetis (contoh)",
+    "is_example": true
+  },
+  "districts": [
+    {"code": "99.99.01", "name": "Kecamatan Contoh Satu"},
+    {"code": "99.99.02", "name": "Kecamatan Contoh Dua"}
+  ],
+  "villages": [
+    {"code": "99.99.01.2001", "district_code": "99.99.01", "name": "Desa Contoh A"},
+    {"code": "99.99.01.2002", "district_code": "99.99.01", "name": "Desa Contoh A2"},
+    {"code": "99.99.02.2001", "district_code": "99.99.02", "name": "Desa Contoh B"}
+  ],
+  "users": [
+    {"username": "operator.desa.a", "display_name": "Operator Contoh Desa A", "role": "OPERATOR_DESA", "village_code": "99.99.01.2001"},
+    {"username": "operator.desa.b", "display_name": "Operator Contoh Desa B", "role": "OPERATOR_DESA", "village_code": "99.99.02.2001"},
+    {"username": "staf.dinas", "display_name": "Staf Contoh Dinas", "role": "STAF_DINAS", "village_code": null},
+    {"username": "pimpinan", "display_name": "Pimpinan Contoh", "role": "PIMPINAN", "village_code": null}
+  ],
+  "businesses": [
+    {
+      "key": "usaha:01", "district_code": "99.99.01", "village_code": "99.99.01.2001",
+      "owner_name": "Pengusaha Contoh 01", "nik": "0999010101900001", "phone": "080000000001",
+      "address": "Jalan Contoh No. 1, Desa Contoh A",
+      "business_name": "Usaha Contoh Tenun 01", "business_type_raw": "tenun ulos",
+      "main_product_description": "Kain tenun contoh", "years_operating": 6, "capital_idr": 2500000,
+      "has_nib": true, "nib": "0100000000001", "has_pirt": false, "has_halal": false
+    },
+    {
+      "key": "usaha:02", "district_code": "99.99.01", "village_code": "99.99.01.2001",
+      "owner_name": "Pengusaha Contoh 02", "nik": "0999010101900002", "phone": "080000000002",
+      "address": "Jalan Contoh No. 2, Desa Contoh A",
+      "business_name": "Usaha Contoh Kopi 02", "business_type_raw": "kopi bubuk",
+      "main_product_description": "Kopi bubuk kemasan contoh", "years_operating": 3, "capital_idr": 5000000,
+      "has_nib": true, "nib": "0100000000002", "has_pirt": true, "has_halal": true
+    },
+    {
+      "_pemicu_duplikat": "NIK sama dengan usaha:01 di desa yang sama",
+      "key": "usaha:03", "district_code": "99.99.01", "village_code": "99.99.01.2001",
+      "owner_name": "Pengusaha Contoh 03", "nik": "0999010101900001", "phone": "080000000003",
+      "address": "Jalan Contoh No. 3, Desa Contoh A",
+      "business_name": "Usaha Contoh Warung 03", "business_type_raw": "warung kelontong",
+      "main_product_description": "Kebutuhan harian", "years_operating": 1, "capital_idr": 1000000,
+      "has_nib": false, "nib": null, "has_pirt": false, "has_halal": false
+    },
+    {
+      "key": "usaha:04", "district_code": "99.99.01", "village_code": "99.99.01.2001",
+      "owner_name": "Pengusaha Contoh 04", "nik": "0999010101900004", "phone": "080000000004",
+      "address": "Jalan Contoh No. 4, Desa Contoh A",
+      "business_name": "Usaha Contoh Kue 04", "business_type_raw": "kue basah",
+      "main_product_description": "Kue basah pesanan", "years_operating": 2, "capital_idr": 750000,
+      "has_nib": null, "nib": null, "has_pirt": null, "has_halal": null
+    },
+    {
+      "_pemicu_duplikat": "nama pengusaha dan nama usaha sama dengan usaha:04 setelah huruf kecil dan spasi dihapus",
+      "key": "usaha:05", "district_code": "99.99.01", "village_code": "99.99.01.2001",
+      "owner_name": "pengusaha  contoh 04", "nik": "0999010101900005", "phone": "080000000005",
+      "address": "Jalan Contoh No. 5, Desa Contoh A",
+      "business_name": "usaha contohkue 04", "business_type_raw": "kue kering",
+      "main_product_description": "Kue kering contoh", "years_operating": 0, "capital_idr": 500000,
+      "has_nib": false, "nib": null, "has_pirt": false, "has_halal": false
+    },
+    {
+      "key": "usaha:06", "district_code": "99.99.02", "village_code": "99.99.02.2001",
+      "owner_name": "Pengusaha Contoh 06", "nik": "0999020101900006", "phone": "080000000006",
+      "address": "Jalan Contoh No. 6, Desa Contoh B",
+      "business_name": "Usaha Contoh Anyaman 06", "business_type_raw": "anyaman pandan",
+      "main_product_description": "Tikar anyaman contoh", "years_operating": 10, "capital_idr": 3000000,
+      "has_nib": true, "nib": "0200000000006", "has_pirt": false, "has_halal": false
+    },
+    {
+      "key": "usaha:07", "district_code": "99.99.02", "village_code": "99.99.02.2001",
+      "owner_name": "Pengusaha Contoh 07", "nik": "0999020101900007", "phone": "+6280000000007",
+      "address": "Jalan Contoh No. 7, Desa Contoh B",
+      "business_name": "Usaha Contoh Ikan 07", "business_type_raw": "ikan asap",
+      "main_product_description": "Ikan asap contoh", "years_operating": 4, "capital_idr": 1500000,
+      "has_nib": false, "nib": null, "has_pirt": true, "has_halal": false
+    },
+    {
+      "key": "usaha:08", "district_code": "99.99.02", "village_code": "99.99.02.2001",
+      "owner_name": "Pengusaha Contoh 08", "nik": "0999020101900008", "phone": "080000000008",
+      "address": "Jalan Contoh No. 8, Desa Contoh B",
+      "business_name": "Usaha Contoh Bengkel 08", "business_type_raw": "bengkel sepeda",
+      "main_product_description": "Servis sepeda contoh", "years_operating": 0, "capital_idr": 0,
+      "has_nib": null, "nib": null, "has_pirt": null, "has_halal": null
+    }
+  ]
+}
