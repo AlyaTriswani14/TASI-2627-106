@@ -10,9 +10,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from app.api import health, meta
+from app.api import auth, businesses, health, meta, reference
 from app.db import new_session
-from app.logging_config import AccessLogMiddleware, configure_logging, log_event
+from app.logging_config import AccessLogMiddleware, configure_logging, log_event, route_pattern
 from app.models.wilayah import ReferenceVersion
 from app.schemas.errors import AppError, FieldError
 from app.settings import STANDARDIZATION_SIMULATED, ensure_mode_allowed, get_settings
@@ -59,7 +59,22 @@ def _field_errors(exc: RequestValidationError) -> list[FieldError]:
     return result
 
 
-async def _app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
+async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+    if exc.reason:
+        # Satu baris per penolakan: hanya UUID pengguna, metode, pola rute, status, alasan
+        # (FR-029a, research R6). Tanpa URL mentah, query, isi permintaan, atau ID record.
+        fields: dict[str, object] = {}
+        user_id = getattr(request.state, "user_id", None)
+        if user_id:
+            fields["user_id"] = user_id
+        log_event(
+            "access_denied",
+            **fields,
+            method=request.method,
+            route=route_pattern(request.scope),
+            status=exc.status,
+            reason=exc.reason,
+        )
     return JSONResponse(status_code=exc.status, content=exc.body())
 
 
@@ -112,6 +127,9 @@ def create_app() -> FastAPI:
     app.add_middleware(AccessLogMiddleware)
     app.include_router(health.router)
     app.include_router(meta.router)
+    app.include_router(auth.router)
+    app.include_router(reference.router)
+    app.include_router(businesses.router)
     return app
 
 

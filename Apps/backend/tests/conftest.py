@@ -4,6 +4,7 @@ Data uji dibuat langsung lewat ORM dan sepenuhnya sintetis (Prinsip I). Seed dem
 (`seed_001.json`) tidak dipakai di sini kecuali oleh uji seed.
 """
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app import db as app_db
+from app.logging_config import LOGGING, SafeFormatter, configure_logging
 from app.models import Base
 from app.models.businesses import Business
 from app.models.identity import BusinessIdentity
@@ -64,6 +66,9 @@ def migrated_database(database_url: str) -> Iterator[str]:
     config = alembic_config(database_url)
     command.downgrade(config, "base")
     command.upgrade(config, "head")
+    # `fileConfig` di migrations/env.py mematikan logger yang sudah ada (termasuk `app`);
+    # pulihkan konfigurasi log produksi agar uji log membaca keluaran yang sebenarnya.
+    configure_logging()
     app_db.configure_engine(database_url)
     yield database_url
     app_db.get_engine().dispose()
@@ -99,6 +104,66 @@ def client(clean_db: str) -> Iterator[TestClient]:
 
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def as_user(clean_db: str) -> Iterator:
+    """Pabrik `TestClient` per aktor; setiap klien punya cookie sendiri. `None` = tanpa sesi."""
+    from app.main import app
+
+    clients: list[TestClient] = []
+
+    def _make(user: User | None) -> TestClient:
+        test_client = TestClient(app)
+        clients.append(test_client)
+        if user is not None:
+            response = test_client.post(
+                "/api/auth/login", json={"username": user.username, "password": TEST_PASSWORD}
+            )
+            assert response.status_code == 200, response.text
+        return test_client
+
+    yield _make
+    for test_client in clients:
+        test_client.close()
+
+
+class AppLogCapture(logging.Handler):
+    """Penangkap logger `app` dengan formatter produksi.
+
+    `caplog` tidak dipakai langsung: logger `app` tidak meneruskan ke root (propagate=False) dan
+    handler caplog diganti pytest pada setiap fase uji.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.records: list[logging.LogRecord] = []
+        self.setFormatter(SafeFormatter(LOGGING["formatters"]["kv"]["format"]))
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+    def clear(self) -> None:
+        self.records.clear()
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.format(record) for record in self.records)
+
+
+@pytest.fixture
+def app_caplog() -> Iterator[AppLogCapture]:
+    capture = AppLogCapture()
+    logger = logging.getLogger("app")
+    logger.addHandler(capture)
+    try:
+        yield capture
+    finally:
+        logger.removeHandler(capture)
+
+
+def access_denied_lines(capture: AppLogCapture) -> list[str]:
+    return [r.getMessage() for r in capture.records if "event=access_denied" in r.getMessage()]
 
 
 @dataclass

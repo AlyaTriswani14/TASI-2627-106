@@ -1,21 +1,43 @@
 // Rute berbahasa Indonesia (plan.md). Halaman fitur ditambahkan pada fase berikutnya.
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import { Layout } from "./Layout";
 import { StateView } from "../components/StateView";
+import { useAuth } from "../features/auth/AuthProvider";
+import { LoginPage } from "../features/auth/LoginPage";
+
+// Pelindung rute: tanpa sesi (401 dari /api/auth/me) diarahkan ke /masuk (US1-4).
+// Server tetap penentu akses; pelindung ini hanya mengatur tampilan.
+function RequireAuth() {
+  const { state, reload } = useAuth();
+  const location = useLocation();
+
+  if (state.status === "loading") return <StateView state="loading" />;
+  if (state.status === "error") {
+    return <StateView state="error" message={state.message} onRetry={reload} />;
+  }
+  if (!state.user) return <Navigate to="/masuk" replace state={{ from: location.pathname }} />;
+  return <Outlet />;
+}
 
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
     children: [
+      { path: "masuk", element: <LoginPage /> },
       {
-        index: true,
-        element: (
-          <StateView
-            state="empty"
-            message="Kerangka prototipe siap. Halaman masuk dan daftar UMKM dibuat pada tahap berikutnya."
-          />
-        ),
+        element: <RequireAuth />,
+        children: [
+          {
+            index: true,
+            element: (
+              <StateView
+                state="empty"
+                message="Anda sudah masuk. Daftar UMKM dibuat pada tahap T2."
+              />
+            ),
+          },
+        ],
       },
       { path: "*", element: <StateView state="error" message="Halaman tidak ditemukan." /> },
     ],

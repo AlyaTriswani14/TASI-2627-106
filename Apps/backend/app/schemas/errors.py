@@ -53,6 +53,7 @@ class AppError(Exception):
         message: str | None = None,
         fields: list[FieldError] | None = None,
         candidates: list[dict] | None = None,
+        reason: str | None = None,
     ) -> None:
         default_status, default_message = ERROR_CODES[code]
         self.code = code
@@ -60,11 +61,13 @@ class AppError(Exception):
         self.message = message or default_message
         self.fields = fields
         self.candidates = candidates
+        # Alasan penolakan untuk log operasional saja; tidak pernah masuk respons (FR-029a).
+        self.reason = reason
         super().__init__(code)
 
     @classmethod
-    def not_found(cls) -> "AppError":
-        return cls("ACCESS_DENIED", status=404, message=NOT_FOUND_MESSAGE)
+    def not_found(cls, reason: str | None = None) -> "AppError":
+        return cls("ACCESS_DENIED", status=404, message=NOT_FOUND_MESSAGE, reason=reason)
 
     def body(self) -> dict:
         error: dict = {"code": self.code, "message": self.message}

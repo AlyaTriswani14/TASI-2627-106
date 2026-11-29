@@ -2,7 +2,7 @@
 
 Panduan pembangunan prototipe penelitian TASI-2627-106 untuk DKUKMPP Kabupaten Toba. Aplikasi membantu operator desa menghimpun data UMKM, memetakan jenis usaha ke KBLI 2025, dan menyerahkan keluaran yang perlu diperiksa kepada staf dinas.
 
-**Status 29 November 2026:** fitur 001 Fase 1 (kerangka proyek, basis data, seed sintetis, kerangka frontend) sudah dibangun dan diuji; autentikasi, formulir, dan daftar UMKM (Fase 2 dan seterusnya) belum dibuat.
+**Status 29 November 2026:** fitur 001 tahap T1 (Fase 1–2: kerangka, basis data, seed sintetis, masuk/keluar, peran, pembatasan desa untuk baca) sudah dibangun dan diuji lewat API. Formulir tambah/ubah, ubah status, audit, draf, dan halaman daftar/detail UMKM (T2) belum dibuat.
 
 ## Dokumen kerja
 
@@ -71,4 +71,29 @@ Catatan Windows:
 
 - **Vitest harus dijalankan dari path dengan huruf drive besar.** Jika terminal (misalnya VS Code) membuka folder sebagai `c:\...`, Vitest gagal dengan "failed to find the current suite" dan tidak menjalankan uji. Jalankan dulu `Set-Location C:\Boos\Github\TASI-2627-106\Apps\frontend` (sesuaikan lokasi repositori), lalu `npm run test` (KT-40).
 - Inisialisasi pertama basis data dan `pytest` lambat di Docker Desktop dengan disk lambat (pytest sekitar 10 menit karena skema uji dibangun ulang tiap sesi). Jika kontainer berhenti saat inisialisasi pertama, jalankan lagi `docker compose up -d db`.
+- **Gunakan `127.0.0.1`, bukan `localhost`, pada `DATABASE_URL` dan `TEST_DATABASE_URL` di `.env`** (KT-43). Di Windows `localhost` dicoba lewat IPv6 (`::1`) lebih dulu, padahal port basis data hanya dibuka di `127.0.0.1`; koneksi menggantung. Gejalanya: `uvicorn` menggantung pada `/api/health` dan `pytest` sekitar 10 menit. Dengan `127.0.0.1`, `pytest` penuh selesai dalam sekitar 2 menit. `.env.example` sudah memakai `127.0.0.1`.
+
+## Perintah fitur 001 Fase 2 / tahap T1 (sudah dijalankan, 29 November 2026)
+
+```text
+# Backend (dari folder Apps/backend; Git Bash dan PowerShell sama)
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Frontend (dari folder Apps/frontend), proksi /api ke port 8000
+npm run dev
+# buka http://localhost:5173/masuk
+```
+
+Akun demo dibuat oleh seed (`uv run python -m app.seed --reset`). Semuanya memakai satu kata sandi dari `SEED_DEMO_PASSWORD` di `Apps/.env`. Isi sendiri nilainya sebelum seed dijalankan; nilainya tidak ditulis di repositori atau di halaman masuk.
+
+| Akun | Peran | Desa | Akses pada T1 |
+| --- | --- | --- | --- |
+| `operator.desa.a` | Operator desa | Desa Contoh A | daftar, cari, detail usaha desa A saja |
+| `operator.desa.b` | Operator desa | Desa Contoh B | daftar, cari, detail usaha desa B saja |
+| `staf.dinas` | Staf dinas | — | baca semua desa, filter kecamatan/desa |
+| `pimpinan` | Pimpinan | — | ditolak (403) pada data usaha |
+
+Hasil 29 November 2026: `pytest` penuh 183 lulus (1 menit 40 detik, `TEST_DATABASE_URL` dengan host `127.0.0.1`); `ruff check` lulus; `npm run typecheck`, `npm run test` (14 lulus), dan `npm run build` lulus. Bukti lewat HTTP pada data seed: operator desa B mendapat 0 hasil saat mencari nama pengusaha, nama usaha, atau NIK usaha desa A; detail record desa A menghasilkan 404 yang identik byte demi byte dengan UUID acak; staf melihat 8 usaha; pimpinan 403; tanpa sesi 401. `APP_MODE=research` gagal saat startup sebelum layanan menerima permintaan. Ini pengujian aplikasi, bukan evaluasi penelitian.
+
+Batas T1: belum ada endpoint tulis; pembatasan desa baru dibuktikan untuk **membaca**. Halaman `/masuk` diperiksa Julius di peramban (29 November 2026): halaman tampil, daftar akun demo tanpa kata sandi muncul, masuk sebagai `operator.desa.a` berhasil dengan header yang benar, Keluar kembali ke `/masuk`, dan `/` tanpa sesi diarahkan ke `/masuk`.
 

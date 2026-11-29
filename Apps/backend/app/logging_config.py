@@ -70,6 +70,12 @@ def log_event(event: str, **fields: object) -> None:
     logger.info(" ".join(parts))
 
 
+def route_pattern(scope: Scope) -> str:
+    """Pola rute (mis. `/api/businesses/{business_id}`), bukan URL mentah."""
+    route = scope.get("route")
+    return getattr(route, "path", None) or "<rute tidak dikenal>"
+
+
 class AccessLogMiddleware:
     """Log akses berisi metode + pola rute + status, tanpa URL mentah atau query."""
 
@@ -92,11 +98,9 @@ class AccessLogMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            route = scope.get("route")
-            pattern = getattr(route, "path", None) or "<rute tidak dikenal>"
             fields: dict[str, object] = {
                 "method": scope["method"],
-                "route": pattern,
+                "route": route_pattern(scope),
                 "status": status,
                 "ms": round((time.perf_counter() - start) * 1000),
             }
