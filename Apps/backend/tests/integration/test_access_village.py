@@ -1,16 +1,21 @@
-"""Matriks akses desa, baris baca (T036; contracts/api.md §4, research R6, FR-002–FR-005, FR-029a).
+"""Matriks akses desa (contracts/api.md §4, research R6, FR-002–FR-005, FR-029a).
 
-Baris tulis (PUT, status, audit-events, duplicate-checks, draf) ditambahkan sebelum endpointnya
-dibuat (T051, T065, T073, T081).
+Baris baca dari T036; baris PUT, ubah status, dan POST dengan desa lain dari T051. Baris
+audit-events, duplicate-checks, dan draf ditambahkan sebelum endpointnya dibuat (T065, T073, T081).
 """
 
 import uuid
 
 import pytest
+from sqlalchemy import func, select
 
+from app.models.businesses import Business
+from app.models.revisions import BusinessRevision
 from tests.conftest import (
     DISTRICT_1,
+    DISTRICT_2,
     VILLAGE_A,
+    VILLAGE_A2,
     VILLAGE_B,
     AppLogCapture,
     World,
@@ -246,3 +251,129 @@ def test_denial_log_carries_user_id(
     client.get(f"/api/businesses/{w.businesses.a_special.id}")
     (line,) = access_denied_lines(app_caplog)
     assert f"user_id={w.users.operator_b.id}" in line
+
+
+# --- Baris tulis (T051): PUT, ubah status, POST dengan desa lain -----------------------------
+
+
+def _key() -> dict:
+    return {"Idempotency-Key": str(uuid.uuid4())}
+
+
+def _business_body(village_code: str = VILLAGE_A, district_code: str = DISTRICT_1) -> dict:
+    return {
+        "district_code": district_code,
+        "village_code": village_code,
+        "owner_name": "Pengusaha Pengganti",
+        "nik": "0999010101900088",
+        "phone": None,
+        "address": None,
+        "business_name": "Usaha Pengganti",
+        "business_type_raw": "jenis usaha uji",
+        "main_product_description": None,
+        "years_operating": None,
+        "capital_idr": 5_000_000,
+        "annual_sales_band": None,
+        "has_nib": None,
+        "nib": None,
+        "has_pirt": None,
+        "has_halal": None,
+        "marketing_channels": [],
+        "training_history": [],
+    }
+
+
+def _write_requests(business_id) -> list[tuple[str, str, dict]]:
+    return [
+        ("PUT", f"/api/businesses/{business_id}", _business_body() | {"revision": 1}),
+        (
+            "POST",
+            f"/api/businesses/{business_id}/status",
+            {"operational_status": "BERHENTI", "reason": "KOREKSI_STATUS", "revision": 1},
+        ),
+    ]
+
+
+def _assert_record_a_unchanged(w: World) -> None:
+    w.session.expire_all()
+    business = w.session.get(Business, w.businesses.a_special.id)
+    assert business.revision == 1 and business.operational_status == "AKTIF"
+    assert business.business_name == BUSINESS_A
+    assert w.session.scalar(select(func.count()).select_from(BusinessRevision)) == 0
+
+
+def test_operator_b_write_on_village_a_identical_to_missing(w: World, as_user) -> None:
+    client = as_user(w.users.operator_b)
+    for (method, path, body), (_, missing_path, _) in zip(
+        _write_requests(w.businesses.a_special.id), _write_requests(uuid.uuid4()), strict=True
+    ):
+        other_village = client.request(method, path, json=body, headers=_key())
+        missing = client.request(method, missing_path, json=body, headers=_key())
+        assert other_village.status_code == 404, path
+        assert other_village.json() == NOT_FOUND
+        assert other_village.content == missing.content
+    _assert_record_a_unchanged(w)
+
+
+def test_operator_b_object_check_precedes_validation(w: World, as_user) -> None:
+    """Isi tidak valid tetap 404: cakupan desa diperiksa sebelum validasi (contracts §3.4)."""
+    client = as_user(w.users.operator_b)
+    for method, path, _body in _write_requests(w.businesses.a_special.id):
+        response = client.request(method, path, json={"nik": "salah"})
+        assert response.status_code == 404, path
+        assert response.json() == NOT_FOUND
+
+
+@pytest.mark.parametrize("actor", ["operator_tanpa_desa", "staf", "pimpinan"])
+def test_role_denied_on_write(w: World, as_user, actor: str) -> None:
+    client = as_user(getattr(w.users, actor))
+    requests = _write_requests(w.businesses.a_special.id) + [
+        ("POST", "/api/businesses", _business_body()),
+    ]
+    for method, path, body in requests:
+        response = client.request(method, path, json=body, headers=_key())
+        assert response.status_code == 403, (actor, path)
+        assert response.json() == {"error": {"code": "ACCESS_DENIED", "message": ROLE_MESSAGE}}
+    _assert_record_a_unchanged(w)
+
+
+def test_no_session_on_write(w: World, as_user) -> None:
+    client = as_user(None)
+    requests = _write_requests(w.businesses.a_special.id) + [
+        ("POST", "/api/businesses", _business_body()),
+    ]
+    for method, path, body in requests:
+        response = client.request(method, path, json=body, headers=_key())
+        assert response.status_code == 401, path
+        assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    _assert_record_a_unchanged(w)
+
+
+@pytest.mark.parametrize("village", [VILLAGE_A, VILLAGE_A2])
+def test_operator_b_create_in_other_village_rejected(w: World, as_user, village: str) -> None:
+    response = as_user(w.users.operator_b).post(
+        "/api/businesses", json=_business_body(village_code=village), headers=_key()
+    )
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert {f["field"] for f in error["fields"]} == {"village_code"}
+    w.session.expire_all()
+    assert w.session.scalar(select(func.count()).select_from(Business)) == 3
+
+
+def test_operator_b_writes_own_village(w: World, as_user) -> None:
+    """Kontrol positif: penolakan di atas bukan karena endpoint tidak berfungsi."""
+    client = as_user(w.users.operator_b)
+    created = client.post(
+        "/api/businesses",
+        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2),
+        headers=_key(),
+    )
+    assert created.status_code == 201, created.text
+    put = client.put(
+        f"/api/businesses/{w.businesses.b.id}",
+        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2) | {"revision": 1},
+        headers=_key(),
+    )
+    assert put.status_code == 200, put.text

@@ -97,3 +97,17 @@ Hasil 29 November 2026: `pytest` penuh 183 lulus (1 menit 40 detik, `TEST_DATABA
 
 Batas T1: belum ada endpoint tulis; pembatasan desa baru dibuktikan untuk **membaca**. Halaman `/masuk` diperiksa Julius di peramban (29 November 2026): halaman tampil, daftar akun demo tanpa kata sandi muncul, masuk sebagai `operator.desa.a` berhasil dengan header yang benar, Keluar kembali ke `/masuk`, dan `/` tanpa sesi diarahkan ke `/masuk`.
 
+## Status fitur 001 Fase 3 / sebagian T2 (sudah dijalankan, 29 November 2026)
+
+Fase 3 menambah formulir tambah/ubah, daftar, detail, validasi tiga lapis, dan ubah status dengan alasan. Endpoint baru: `POST /api/businesses`, `PUT /api/businesses/{id}`, `POST /api/businesses/{id}/status` (header `Idempotency-Key` wajib), `GET /api/reference/form-options`. Rute frontend: `/umkm`, `/umkm/baru`, `/umkm/:id`, `/umkm/:id/ubah`. Tidak ada perintah baru; perintah Fase 1–2 di atas tetap berlaku.
+
+Hasil 29 November 2026:
+
+- `uv run pytest` (Git Bash, Apps/backend): 319 lulus, 3 menit 16 detik. Termasuk `test_validation.py` (daftar SC-006), `test_businesses.py`, `test_status.py`, baris tulis `test_access_village.py` (operator B 404 identik dengan UUID acak pada PUT dan ubah status, juga dengan isi tidak valid; 422 wilayah saat mengirim desa A/A2; staf, pimpinan, operator tanpa desa 403; tanpa sesi 401), dan form-options di `test_reference.py`.
+- `uv run ruff check .`: lulus.
+- `npm run typecheck`, `npm run test` (58 lulus, termasuk `validation.test.ts`), `npm run build` (PowerShell, Apps/frontend): lulus.
+- Bukti HTTP pada uvicorn lokal dengan data seed (akun `operator.desa.a`/`operator.desa.b`): modal `"2,5 jt"` → 422 dengan pesan pada `capital_idr`; modal `2500000` → 201 revisi 1; dibuka ulang dengan NIK `0999010101909901`, NIB `0012345678901`, telepon `08001234567` utuh; ubah lama usaha → revisi 2; ubah status tanpa alasan → 422 pada `reason`, dengan alasan → BERHENTI revisi 3; operator B: GET/PUT/ubah status record itu → 404 identik dengan UUID acak, POST dengan desa A → 422 pada `village_code`; record tidak berubah. Usaha sintetis "Usaha Contoh Bukti API" yang ditambahkan bukti ini dihapus dengan `uv run python -m app.seed --reset` (30 November 2026: 3 desa, 4 akun, 8 usaha data awal sintetis).
+
+Ini pengujian aplikasi, bukan evaluasi penelitian.
+
+Batas Fase 3: belum ada kejadian audit (T064–T069), penyimpanan kunci idempotensi (T070), peringatan duplikat (T072–T076), draf (Fase 6), dan halaman riwayat (`/umkm/:id/riwayat` masih "Halaman tidak ditemukan"). Pilihan formulir berlabel "contoh, menunggu konfirmasi dinas" dan atribut wajib "aturan sementara, menunggu keputusan dinas". Halaman daftar, detail, formulir, dan dialog status (T060–T063) **belum diperiksa di peramban**.

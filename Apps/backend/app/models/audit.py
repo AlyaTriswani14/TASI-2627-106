@@ -31,6 +31,16 @@ REASONS_BY_ACTION: dict[str, tuple[str, ...]] = {
 }
 # Hanya BUSINESS_UPDATED yang boleh tanpa alasan.
 REASON_OPTIONAL_ACTIONS = ("BUSINESS_UPDATED",)
+# Label Bahasa Indonesia ditetapkan aplikasi dari kode, tidak dari teks pengguna (data-model.md).
+REASON_LABELS: dict[str, str] = {
+    "PENDATAAN_BARU": "Pendataan baru",
+    "DATA_AWAL_SINTETIS": "Data awal sintetis",
+    "KOREKSI_ISIAN": "Koreksi isian",
+    "PEMUTAKHIRAN_USAHA": "Pemutakhiran data usaha",
+    "KOREKSI_STATUS": "Koreksi status",
+    "PERUBAHAN_KEADAAN_USAHA": "Perubahan keadaan usaha",
+    "DUPLIKAT_DITINJAU": "Kemungkinan duplikat ditinjau",
+}
 
 
 def _reason_check_sql() -> str:

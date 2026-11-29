@@ -14,49 +14,11 @@ from app.api import auth, businesses, health, meta, reference
 from app.db import new_session
 from app.logging_config import AccessLogMiddleware, configure_logging, log_event, route_pattern
 from app.models.wilayah import ReferenceVersion
-from app.schemas.errors import AppError, FieldError
+from app.schemas.errors import AppError, field_errors
 from app.settings import STANDARDIZATION_SIMULATED, ensure_mode_allowed, get_settings
 
 configure_logging()
 logger = logging.getLogger("app")
-
-# Pesan per jenis galat Pydantic. Pesan tidak pernah menyalin nilai isian.
-_VALIDATION_MESSAGES = {
-    "missing": "Isian ini wajib diisi.",
-    "extra_forbidden": "Isian ini tidak dikenal.",
-    "int_type": "Harus bilangan bulat.",
-    "int_parsing": "Harus bilangan bulat.",
-    "int_from_float": "Harus bilangan bulat.",
-    "bool_type": "Harus ya atau tidak.",
-    "bool_parsing": "Harus ya atau tidak.",
-    "string_type": "Harus berupa teks.",
-    "string_pattern_mismatch": "Format tidak sesuai.",
-    "string_too_long": "Teks melebihi batas panjang.",
-    "greater_than_equal": "Tidak boleh bernilai negatif.",
-    "list_type": "Harus berupa daftar pilihan.",
-    "uuid_parsing": "Format pengenal tidak sesuai.",
-    "uuid_type": "Format pengenal tidak sesuai.",
-    "json_invalid": "Isi permintaan bukan JSON yang sah.",
-    "literal_error": "Pilihan tidak dikenal.",
-    "enum": "Pilihan tidak dikenal.",
-}
-_LOC_PREFIXES = {"body", "query", "path", "header", "cookie"}
-
-
-def _field_errors(exc: RequestValidationError) -> list[FieldError]:
-    result: list[FieldError] = []
-    seen: set[str] = set()
-    for err in exc.errors():
-        loc = [str(part) for part in err.get("loc", ())]
-        if loc and loc[0] in _LOC_PREFIXES:
-            loc = loc[1:]
-        field = ".".join(loc) or "body"
-        if field in seen:
-            continue
-        seen.add(field)
-        message = _VALIDATION_MESSAGES.get(err.get("type", ""), "Isian tidak valid.")
-        result.append(FieldError(field=field, message=message))
-    return result
 
 
 async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
@@ -79,7 +41,7 @@ async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
 
 
 async def _validation_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
-    error = AppError("VALIDATION_ERROR", fields=_field_errors(exc))
+    error = AppError("VALIDATION_ERROR", fields=field_errors(exc.errors()))
     return JSONResponse(status_code=error.status, content=error.body())
 
 

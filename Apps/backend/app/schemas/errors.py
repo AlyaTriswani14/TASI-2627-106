@@ -1,5 +1,8 @@
 """Amplop kesalahan JSON dan kode kesalahan (contracts/api.md §1, research R7)."""
 
+from collections.abc import Iterable, Mapping
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -40,6 +43,52 @@ NOT_FOUND_MESSAGE = "Data tidak ditemukan atau Anda tidak berhak mengaksesnya."
 class FieldError(BaseModel):
     field: str
     message: str
+
+
+# Pesan per jenis galat Pydantic. Pesan tidak pernah menyalin nilai isian.
+VALIDATION_MESSAGES = {
+    "missing": "Isian ini wajib diisi.",
+    "extra_forbidden": "Isian ini tidak dikenal.",
+    "int_type": "Harus bilangan bulat.",
+    "int_parsing": "Harus bilangan bulat.",
+    "int_from_float": "Harus bilangan bulat.",
+    "bool_type": "Harus ya atau tidak.",
+    "bool_parsing": "Harus ya atau tidak.",
+    "string_type": "Harus berupa teks.",
+    "string_pattern_mismatch": "Format tidak sesuai.",
+    "string_too_long": "Teks melebihi batas panjang.",
+    "greater_than_equal": "Tidak boleh bernilai negatif.",
+    "list_type": "Harus berupa daftar pilihan.",
+    "uuid_parsing": "Format pengenal tidak sesuai.",
+    "uuid_type": "Format pengenal tidak sesuai.",
+    "json_invalid": "Isi permintaan bukan JSON yang sah.",
+    "literal_error": "Pilihan tidak dikenal.",
+    "enum": "Pilihan tidak dikenal.",
+}
+# Galat ber-pesan khusus isian dari skema masukan (lihat `schemas/businesses.py`). Pesannya
+# ditulis aplikasi, bukan disalin dari nilai isian.
+FIELD_MESSAGE_TYPE = "pesan_isian"
+_LOC_PREFIXES = {"body", "query", "path", "header", "cookie"}
+
+
+def field_errors(errors: Iterable[Mapping[str, Any]]) -> list[FieldError]:
+    """Ubah daftar galat Pydantic menjadi `fields[]` (satu pesan per isian, tanpa nilai isian)."""
+    result: list[FieldError] = []
+    seen: set[str] = set()
+    for err in errors:
+        loc = [str(part) for part in err.get("loc", ())]
+        if loc and loc[0] in _LOC_PREFIXES:
+            loc = loc[1:]
+        field = ".".join(loc) or "body"
+        if field in seen:
+            continue
+        seen.add(field)
+        if err.get("type") == FIELD_MESSAGE_TYPE:
+            message = str(err.get("msg"))
+        else:
+            message = VALIDATION_MESSAGES.get(err.get("type", ""), "Isian tidak valid.")
+        result.append(FieldError(field=field, message=message))
+    return result
 
 
 class AppError(Exception):

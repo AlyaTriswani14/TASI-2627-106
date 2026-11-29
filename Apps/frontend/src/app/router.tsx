@@ -1,9 +1,13 @@
-// Rute berbahasa Indonesia (plan.md). Halaman fitur ditambahkan pada fase berikutnya.
+// Rute berbahasa Indonesia (plan.md). Riwayat audit (/umkm/:id/riwayat) dan draf ditambahkan
+// pada fase berikutnya.
 import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import { Layout } from "./Layout";
 import { StateView } from "../components/StateView";
 import { useAuth } from "../features/auth/AuthProvider";
 import { LoginPage } from "../features/auth/LoginPage";
+import { BusinessDetailPage } from "../features/businesses/BusinessDetailPage";
+import { BusinessFormPage } from "../features/businesses/BusinessFormPage";
+import { BusinessListPage } from "../features/businesses/BusinessListPage";
 
 // Pelindung rute: tanpa sesi (401 dari /api/auth/me) diarahkan ke /masuk (US1-4).
 // Server tetap penentu akses; pelindung ini hanya mengatur tampilan.
@@ -28,15 +32,11 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          {
-            index: true,
-            element: (
-              <StateView
-                state="empty"
-                message="Anda sudah masuk. Daftar UMKM dibuat pada tahap T2."
-              />
-            ),
-          },
+          { index: true, element: <Navigate to="/umkm" replace /> },
+          { path: "umkm", element: <BusinessListPage /> },
+          { path: "umkm/baru", element: <BusinessFormPage /> },
+          { path: "umkm/:id", element: <BusinessDetailPage /> },
+          { path: "umkm/:id/ubah", element: <BusinessFormPage /> },
         ],
       },
       { path: "*", element: <StateView state="error" message="Halaman tidak ditemukan." /> },

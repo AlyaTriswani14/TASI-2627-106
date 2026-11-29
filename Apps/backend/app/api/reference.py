@@ -1,4 +1,4 @@
-"""GET /api/reference/districts dan /villages (contracts/api.md §3.3; research R13).
+"""GET /api/reference/districts, /villages, dan /form-options (contracts/api.md §3.3; R11–R13).
 
 Referensi wilayah tidak memuat data pribadi sehingga dapat dibaca semua peran yang masuk; operator
 tetap terkunci pada desanya saat menyimpan. Hanya versi wilayah aktif yang dikembalikan.
@@ -9,11 +9,14 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import current_user
+from app.auth.dependencies import OPERATOR, STAFF, current_user, require_roles
 from app.db import get_db
+from app.models.audit import REASON_LABELS, REASONS_BY_ACTION
 from app.models.users import User
 from app.models.wilayah import District, ReferenceVersion, Village
 from app.schemas.errors import AppError, FieldError
+from app.services.validation import load_form_options
+from app.settings import get_settings
 
 router = APIRouter(prefix="/api/reference")
 
@@ -101,4 +104,50 @@ def villages(
         items=[
             VillageItemOut(code=v.code, name=v.name, district_code=v.district_code) for v in rows
         ],
+    )
+
+
+class OptionOut(BaseModel):
+    code: str
+    label: str
+
+
+class FormOptionsOut(BaseModel):
+    status: str
+    required_submit_fields: list[str]
+    required_status: str
+    annual_sales_bands: list[OptionOut]
+    marketing_channels: list[OptionOut]
+    training_history: list[OptionOut]
+    operational_statuses: list[OptionOut]
+    change_reasons: list[OptionOut]
+    status_change_reasons: list[OptionOut]
+
+
+OPERATIONAL_STATUS_LABELS = {"AKTIF": "Aktif", "BERHENTI": "Berhenti", "PINDAH": "Pindah"}
+
+
+def _reasons(action: str) -> list[OptionOut]:
+    # Daftar tertutup data-model.md `audit_events.reason`, bukan konfigurasi bebas.
+    return [OptionOut(code=c, label=REASON_LABELS[c]) for c in REASONS_BY_ACTION[action]]
+
+
+form_options_access = require_roles(OPERATOR, STAFF)
+
+
+@router.get("/form-options")
+def form_options(_user: User = Depends(form_options_access)) -> FormOptionsOut:
+    options = load_form_options()
+    return FormOptionsOut(
+        status=options["status"],
+        required_submit_fields=list(get_settings().REQUIRED_SUBMIT_FIELDS),
+        required_status="aturan sementara, menunggu keputusan dinas",
+        annual_sales_bands=options["annual_sales_bands"],
+        marketing_channels=options["marketing_channels"],
+        training_history=options["training_history"],
+        operational_statuses=[
+            OptionOut(code=c, label=label) for c, label in OPERATIONAL_STATUS_LABELS.items()
+        ],
+        change_reasons=_reasons("BUSINESS_UPDATED"),
+        status_change_reasons=_reasons("STATUS_CHANGED"),
     )

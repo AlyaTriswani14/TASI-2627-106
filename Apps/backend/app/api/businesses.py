@@ -1,13 +1,17 @@
-"""GET /api/businesses dan GET /api/businesses/{id} (contracts/api.md §3.4).
+"""Endpoint usaha (contracts/api.md §3.4): daftar, detail, tambah, ubah, ubah status.
 
-Setiap akses melewati `auth/access.py` (research R6). Endpoint tulis ditambahkan pada T057–T058.
+Setiap akses melewati `auth/access.py` (research R6). Urutan pemeriksaan tulis: sesi (401) →
+peran (403) → objek dan desa (404) → validasi (422) → revisi (409). Objek dan desa diperiksa di
+dependensi `_writable_business`, yang diselesaikan FastAPI sebelum isi permintaan divalidasi,
+sehingga record desa lain tetap 404 identik walaupun isinya tidak valid. Header `Idempotency-Key`
+wajib; penyimpanan kuncinya ditambahkan pada T070.
 """
 
 import re
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -18,12 +22,24 @@ from app.models.businesses import Business
 from app.models.identity import BusinessIdentity
 from app.models.users import User
 from app.models.wilayah import District, Village
-from app.schemas.businesses import BusinessDetail, BusinessListOut, detail, list_item
+from app.schemas.businesses import (
+    BusinessDetail,
+    BusinessInput,
+    BusinessListOut,
+    BusinessUpdateInput,
+    StatusChangeInput,
+    detail,
+    list_item,
+)
+from app.services import businesses as service
 
 router = APIRouter(prefix="/api/businesses")
 
 _NIK = re.compile(r"\d{16}")
 read_access = require_roles(OPERATOR, STAFF)
+write_access = require_roles(OPERATOR)
+# UUID dibuat frontend sekali per tindakan simpan dan dipakai ulang saat diulang (research R8).
+IdempotencyKey = Header(alias="Idempotency-Key")
 
 
 def _like_pattern(text: str) -> str:
@@ -38,6 +54,22 @@ def _base_query():
         .join(Village, Village.code == Business.village_code)
         .join(District, District.code == Business.district_code)
     )
+
+
+def _detail_response(db: Session, business_id: uuid.UUID) -> BusinessDetail:
+    business, identity, village_name, district_name = db.execute(
+        _base_query().where(Business.id == business_id)
+    ).one()
+    verifier = db.get(User, business.verified_by) if business.verified_by else None
+    return detail(business, identity, village_name, district_name, verifier)
+
+
+def _writable_business(
+    business_id: uuid.UUID,
+    user: User = Depends(write_access),
+    db: Session = Depends(get_db),
+) -> Business:
+    return load_business(db, user, business_id, write=True)
 
 
 @router.get("")
@@ -90,8 +122,39 @@ def get_business(
     db: Session = Depends(get_db),
 ) -> BusinessDetail:
     business = load_business(db, user, business_id, write=False)
-    _business, identity, village_name, district_name = db.execute(
-        _base_query().where(Business.id == business.id)
-    ).one()
-    verifier = db.get(User, business.verified_by) if business.verified_by else None
-    return detail(business, identity, village_name, district_name, verifier)
+    return _detail_response(db, business.id)
+
+
+@router.post("", status_code=201)
+def create_business(
+    payload: BusinessInput,
+    _idempotency_key: uuid.UUID = IdempotencyKey,
+    user: User = Depends(write_access),
+    db: Session = Depends(get_db),
+) -> BusinessDetail:
+    business = service.create_business(db, user, payload)
+    return _detail_response(db, business.id)
+
+
+@router.put("/{business_id}")
+def update_business(
+    payload: BusinessUpdateInput,
+    _idempotency_key: uuid.UUID = IdempotencyKey,
+    business: Business = Depends(_writable_business),
+    user: User = Depends(write_access),
+    db: Session = Depends(get_db),
+) -> BusinessDetail:
+    service.update_business(db, user, business, payload)
+    return _detail_response(db, business.id)
+
+
+@router.post("/{business_id}/status")
+def change_status(
+    payload: StatusChangeInput,
+    _idempotency_key: uuid.UUID = IdempotencyKey,
+    business: Business = Depends(_writable_business),
+    user: User = Depends(write_access),
+    db: Session = Depends(get_db),
+) -> BusinessDetail:
+    service.change_status(db, user, business, payload)
+    return _detail_response(db, business.id)

@@ -11,9 +11,7 @@ import argparse
 import json
 import sys
 import uuid
-from datetime import date, datetime
 from pathlib import Path
-from typing import Any
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -26,6 +24,7 @@ from app.models.revisions import BusinessRevision
 from app.models.users import User
 from app.models.wilayah import District, ReferenceVersion, Village
 from app.services.audit import build_changes, record_event
+from app.services.businesses import snapshot
 from app.settings import get_settings
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "seed_001.json"
@@ -63,18 +62,6 @@ def _norm(value: str | None) -> str | None:
     # services/duplicates.py agar seed dan pencarian duplikat memakai aturan yang sama.
     # Aturan saat ini: huruf kecil dan semua spasi dihapus (research R15).
     return "".join(value.lower().split()) if value else None
-
-
-def _jsonable(value: Any) -> Any:
-    if isinstance(value, uuid.UUID):
-        return str(value)
-    if isinstance(value, (datetime, date)):
-        return value.isoformat()
-    return value
-
-
-def snapshot(obj: Any) -> dict:
-    return {c.key: _jsonable(getattr(obj, c.key)) for c in obj.__table__.columns}
 
 
 def load_seed_data(path: Path = SEED_FILE) -> dict:

@@ -1,19 +1,179 @@
-"""Skema keluaran usaha (contracts/api.md §2): BusinessListItem dan BusinessDetail.
+"""Skema usaha (contracts/api.md §2).
 
-Daftar tidak memuat NIK, telepon, atau alamat. Status standardisasi selalu disertai label
+Keluaran: daftar tidak memuat NIK, telepon, atau alamat. Status standardisasi selalu disertai label
 "Simulasi — belum distandardisasi" (data-model.md `businesses.standardization_status`, FR-034).
-Skema masukan (`BusinessInput`, `StatusChangeInput`) ditambahkan pada T054.
+
+Masukan (lapis format, research R10, KT-11/KT-12): bilangan bulat ketat (string, pecahan, boolean
+ditolak), pola NIK/NIB/telepon, batas panjang tanpa pemotongan, atribut tak dikenal ditolak. Setiap
+isian yang gagal mendapat satu pesan khusus isian berbahasa Indonesia yang tidak menyalin nilai.
+Atribut wajib, wilayah, NIB bertentangan, dan kode pilihan diperiksa di `services/validation.py`.
 """
 
 import uuid
 from datetime import datetime
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel
+from pydantic import (
+    BaseModel,
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    ValidationError,
+    ValidationInfo,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+)
+from pydantic_core import PydanticCustomError
 
-from app.models.businesses import Business
+from app.models.audit import REASONS_BY_ACTION
+from app.models.businesses import OPERATIONAL_STATUSES, Business
 from app.models.identity import BusinessIdentity
 from app.models.users import User
+from app.schemas.errors import FIELD_MESSAGE_TYPE, StrictModel
 from app.settings import STANDARDIZATION
+
+# Kode tertutup diambil dari definisi tunggal model (KT-36), tidak disalin.
+OperationalStatus = Literal[OPERATIONAL_STATUSES]  # type: ignore[valid-type]
+ChangeReason = Literal[REASONS_BY_ACTION["BUSINESS_UPDATED"]]  # type: ignore[valid-type]
+StatusReason = Literal[REASONS_BY_ACTION["STATUS_CHANGED"]]  # type: ignore[valid-type]
+
+# Batas atas angka: modal sampai bilangan bulat aman JavaScript (frontend memakai Number);
+# lama usaha dan revisi sampai INTEGER PostgreSQL.
+MAX_CAPITAL_IDR = 9_007_199_254_740_991
+MAX_INT32 = 2_147_483_647
+
+TEXT_LIMITS = {
+    "owner_name": 150,
+    "business_name": 150,
+    "business_type_raw": 200,
+    "address": 500,
+    "main_product_description": 1000,
+}
+TEXT_LABELS = {
+    "owner_name": "Nama pengusaha",
+    "business_name": "Nama usaha",
+    "business_type_raw": "Jenis usaha",
+    "address": "Alamat",
+    "main_product_description": "Deskripsi produk utama",
+}
+OPTION_MESSAGE = "Pilih dari daftar yang tersedia."
+BUSINESS_FIELD_MESSAGES = {
+    "district_code": "Pilih kecamatan dari daftar.",
+    "village_code": "Pilih desa dari daftar.",
+    "nik": "NIK harus tepat 16 digit angka tanpa spasi.",
+    "nib": "NIB harus tepat 13 digit angka.",
+    "phone": (
+        "Nomor telepon hanya berisi angka dengan tanda + opsional di awal, maksimal 20 karakter."
+    ),
+    "capital_idr": "Modal harus bilangan bulat rupiah penuh tanpa tanda minus, mis. 2500000.",
+    "years_operating": "Lama usaha harus bilangan bulat tahun, 0 atau lebih.",
+    "annual_sales_band": OPTION_MESSAGE,
+    "marketing_channels": OPTION_MESSAGE,
+    "training_history": OPTION_MESSAGE,
+    "has_nib": "Pilih ya atau tidak.",
+    "has_pirt": "Pilih ya atau tidak.",
+    "has_halal": "Pilih ya atau tidak.",
+    "draft_id": "Format pengenal draf tidak sesuai.",
+    "duplicate_ack": "Penjelasan kemungkinan duplikat tidak sesuai (maksimal 500 karakter).",
+    **{
+        name: f"{TEXT_LABELS[name]} harus berupa teks, maksimal {limit:,} karakter.".replace(
+            ",", "."
+        )
+        for name, limit in TEXT_LIMITS.items()
+    },
+}
+# Isian opsional berbentuk teks: string kosong atau hanya spasi berarti "tidak diisi" (null),
+# sehingga atribut wajib yang hanya berisi spasi tetap tertangkap sebagai kosong. Nilai lain tidak
+# dipangkas: NIK/NIB/telepon berspasi ditolak, bukan dibersihkan diam-diam.
+BLANK_TO_NULL = frozenset({"owner_name", "nik", "phone", "address", "nib", *TEXT_LIMITS})
+
+
+def _text(limit: int) -> Any:
+    return Annotated[StrictStr, Field(max_length=limit)] | None
+
+
+class FieldMessageModel(StrictModel):
+    """Model masukan yang mengganti galat Pydantic dengan pesan khusus isian."""
+
+    FIELD_MESSAGES: ClassVar[dict[str, str]] = {}
+
+    @field_validator("*", mode="wrap")
+    @classmethod
+    def _field_message(
+        cls, value: Any, handler: ValidatorFunctionWrapHandler, info: ValidationInfo
+    ) -> Any:
+        if info.field_name in BLANK_TO_NULL and isinstance(value, str) and not value.strip():
+            return None
+        try:
+            return handler(value)
+        except ValidationError:
+            message = cls.FIELD_MESSAGES.get(info.field_name or "")
+            if message is None:
+                raise
+            raise PydanticCustomError(FIELD_MESSAGE_TYPE, message) from None
+
+
+class DuplicateAck(StrictModel):
+    """Keputusan "lanjut" atas peringatan duplikat; diproses pada T075 (Fase 4)."""
+
+    candidate_ids: list[uuid.UUID]
+    explanation: Annotated[StrictStr, Field(max_length=500)]
+
+
+class BusinessInput(FieldMessageModel):
+    """Isi `POST /api/businesses` (contracts/api.md §2, data-model.md)."""
+
+    FIELD_MESSAGES: ClassVar[dict[str, str]] = BUSINESS_FIELD_MESSAGES
+
+    district_code: StrictStr
+    village_code: StrictStr
+    owner_name: _text(150) = None
+    nik: Annotated[StrictStr, Field(pattern=r"^[0-9]{16}$")] | None = None
+    phone: Annotated[StrictStr, Field(pattern=r"^\+?[0-9]+$", max_length=20)] | None = None
+    address: _text(500) = None
+    business_name: _text(150) = None
+    business_type_raw: _text(200) = None
+    main_product_description: _text(1000) = None
+    years_operating: Annotated[StrictInt, Field(ge=0, le=MAX_INT32)] | None = None
+    capital_idr: Annotated[StrictInt, Field(ge=0, le=MAX_CAPITAL_IDR)] | None = None
+    annual_sales_band: StrictStr | None = None
+    has_nib: StrictBool | None = None
+    nib: Annotated[StrictStr, Field(pattern=r"^[0-9]{13}$")] | None = None
+    has_pirt: StrictBool | None = None
+    has_halal: StrictBool | None = None
+    marketing_channels: list[StrictStr] = Field(default_factory=list)
+    training_history: list[StrictStr] = Field(default_factory=list)
+    # Diterima sesuai kontrak; penanganannya pada T084 (draf) dan T075 (duplikat).
+    draft_id: uuid.UUID | None = None
+    duplicate_ack: DuplicateAck | None = None
+
+
+class BusinessUpdateInput(BusinessInput):
+    """Isi `PUT /api/businesses/{id}`: BusinessInput + revisi dan alasan perubahan opsional."""
+
+    FIELD_MESSAGES: ClassVar[dict[str, str]] = {
+        **BUSINESS_FIELD_MESSAGES,
+        "revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi.",
+        "change_reason": "Alasan perubahan harus dipilih dari daftar, atau dikosongkan.",
+    }
+
+    revision: Annotated[StrictInt, Field(ge=1, le=MAX_INT32)]
+    change_reason: ChangeReason | None = None
+
+
+class StatusChangeInput(FieldMessageModel):
+    """Isi `POST /api/businesses/{id}/status`; alasan wajib dari daftar tertutup (FR-025)."""
+
+    FIELD_MESSAGES: ClassVar[dict[str, str]] = {
+        "operational_status": "Pilih status operasional dari daftar.",
+        "reason": "Pilih alasan perubahan status dari daftar.",
+        "revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi.",
+    }
+
+    operational_status: OperationalStatus
+    reason: StatusReason
+    revision: Annotated[StrictInt, Field(ge=1, le=MAX_INT32)]
 
 DATA_ORIGIN_LABELS = {
     "ISIAN_FORMULIR": "Isian formulir",
