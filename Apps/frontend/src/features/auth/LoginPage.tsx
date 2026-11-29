@@ -53,38 +53,41 @@ export function LoginPage() {
 
   return (
     <section className="login">
-      <h1>Masuk</h1>
-      <form onSubmit={handleSubmit} noValidate>
-        <Field id="username" label="Nama pengguna">
-          <input
-            id="username"
-            name="username"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </Field>
-        <Field id="password" label="Kata sandi">
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </Field>
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button type="submit" disabled={submitting || !username || !password}>
-          {submitting ? "Memproses…" : "Masuk"}
-        </button>
-      </form>
+      <div className="card login-card">
+        <h1>Masuk ke Pendataan UMKM</h1>
+        <p className="muted login-subtitle">Prototipe, data sintetis. Masuk dengan akun operator atau staf.</p>
+        <form onSubmit={handleSubmit} noValidate>
+          <Field id="username" label="Nama pengguna">
+            <input
+              id="username"
+              name="username"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </Field>
+          <Field id="password" label="Kata sandi">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
+          {error ? (
+            <p className="alert alert-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" className="button-block" disabled={submitting || !username || !password}>
+            {submitting ? "Memproses…" : "Masuk"}
+          </button>
+        </form>
+      </div>
 
       {demoAccounts.length > 0 ? (
         <aside className="demo-accounts">

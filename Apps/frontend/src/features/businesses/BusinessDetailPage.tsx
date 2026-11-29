@@ -2,6 +2,7 @@
 // (WIB), label simulasi, tautan riwayat. Tombol ubah dan ubah status hanya untuk operator.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import { PageHeader } from "../../components/PageHeader";
 import { SimulasiLabel } from "../../components/SimulasiLabel";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -49,14 +50,13 @@ export function BusinessDetailPage() {
 
   useEffect(fetchDetail, [fetchDetail]);
 
-  if (load.status === "loading") return <StateView state="loading" />;
+  const back = { to: "/umkm", label: "Kembali ke daftar usaha" };
+  if (load.status === "loading") return <StateView state="loading" message="Memuat data usaha…" />;
   if (load.status === "error") {
     return (
-      <section>
+      <section className="page-narrow">
+        <PageHeader title="Detail usaha" back={back} />
         <StateView state="error" message={load.message} />
-        <p>
-          <Link to="/umkm">Kembali ke daftar</Link>
-        </p>
       </section>
     );
   }
@@ -68,28 +68,34 @@ export function BusinessDetailPage() {
     codes.length === 0 ? "—" : codes.map((c) => (options ? optionLabel(options[key], c) : c)).join(", ");
 
   return (
-    <section>
-      <p>
-        <Link to="/umkm">← Daftar UMKM</Link>
-      </p>
-      <div className="page-head">
-        <h1>{b.business_name ?? "(tanpa nama usaha)"}</h1>
-        {isOperator ? (
-          <div className="actions">
-            <Link className="button" to={`/umkm/${b.id}/ubah`}>
-              Ubah data
-            </Link>
-            <button type="button" className="button-secondary" onClick={() => setShowStatus(true)} disabled={!options}>
-              Ubah status
-            </button>
-          </div>
-        ) : null}
-      </div>
+    <section className="page-narrow">
+      <PageHeader
+        title={b.business_name ?? "(tanpa nama usaha)"}
+        back={back}
+        description={`${b.village_name}, ${b.district_name}`}
+        actions={
+          isOperator ? (
+            <>
+              <Link className="button" to={`/umkm/${b.id}/ubah`}>
+                Ubah data
+              </Link>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => setShowStatus(true)}
+                disabled={!options || showStatus}
+              >
+                Ubah status
+              </button>
+            </>
+          ) : null
+        }
+      />
 
       {notice ? (
-        <p className="notice" role="status">
-          {notice}
-        </p>
+        <div className="alert alert-success" role="status">
+          <strong>Berhasil.</strong> {notice}
+        </div>
       ) : null}
 
       {showStatus && options ? (
@@ -106,23 +112,38 @@ export function BusinessDetailPage() {
         />
       ) : null}
 
-      <div className="detail-summary">
-        <span className={`status-badge status-${b.operational_status.toLowerCase()}`}>
-          {STATUS_LABELS[b.operational_status]}
-        </span>
-        <span>Revisi {b.revision}</span>
-        <span>Asal data: {b.data_origin_label}</span>
-        <SimulasiLabel />
+      <div className="card summary-card">
+        <div className="summary-status">
+          <span className="summary-label">Status operasional</span>
+          <span className={`status-badge status-badge-large status-${b.operational_status.toLowerCase()}`}>
+            {STATUS_LABELS[b.operational_status]}
+          </span>
+        </div>
+        <dl className="summary-facts">
+          <div>
+            <dt>Revisi</dt>
+            <dd>{b.revision}</dd>
+          </div>
+          <div>
+            <dt>Asal data</dt>
+            <dd>{b.data_origin_label}</dd>
+          </div>
+          <div>
+            <dt>Verifikasi terakhir</dt>
+            <dd>
+              {formatWib(b.last_verified_at)}
+              {b.verified_by ? ` oleh ${b.verified_by.display_name}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>Standardisasi</dt>
+            <dd>
+              <SimulasiLabel />
+            </dd>
+          </div>
+        </dl>
+        <Link to={`/umkm/${b.id}/riwayat`}>Lihat riwayat perubahan</Link>
       </div>
-      <dl className="detail-list">
-        <Row label="Verifikasi terakhir">
-          {formatWib(b.last_verified_at)}
-          {b.verified_by ? ` oleh ${b.verified_by.display_name}` : ""}
-        </Row>
-        <Row label="Riwayat perubahan">
-          <Link to={`/umkm/${b.id}/riwayat`}>Lihat riwayat audit</Link>
-        </Row>
-      </dl>
 
       <h2>Wilayah</h2>
       <dl className="detail-list">

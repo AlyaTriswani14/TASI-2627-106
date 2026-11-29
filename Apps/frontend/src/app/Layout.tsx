@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { Link, Outlet, useNavigate } from "react-router";
 import { ROLE_LABELS, useAuth } from "../features/auth/AuthProvider";
 import { ApiError } from "../lib/api";
 
@@ -22,20 +22,35 @@ export function Layout() {
   return (
     <div className="app">
       <header className="app-header">
-        <span className="app-title">Pendataan UMKM</span>
-        <span className="app-subtitle">Prototipe, data sintetis</span>
-        {user ? (
-          <span className="app-user">
-            {user.display_name} ({ROLE_LABELS[user.role]}
-            {user.village ? `, ${user.village.name}` : ""})
-            <button type="button" className="button-secondary" onClick={handleLogout}>
-              Keluar
-            </button>
-          </span>
-        ) : null}
+        <div className="app-header-inner">
+          <div className="app-brand">
+            {user ? (
+              <Link className="app-title" to="/umkm">
+                Pendataan UMKM
+              </Link>
+            ) : (
+              <span className="app-title">Pendataan UMKM</span>
+            )}
+            <span className="app-subtitle">Prototipe, data sintetis</span>
+          </div>
+          {user ? (
+            <div className="app-user">
+              <span className="app-user-name">
+                <strong>{user.display_name}</strong>
+                <span className="app-user-role">
+                  {ROLE_LABELS[user.role]}
+                  {user.village ? ` · ${user.village.name}` : ""}
+                </span>
+              </span>
+              <button type="button" className="button-secondary" onClick={handleLogout}>
+                Keluar
+              </button>
+            </div>
+          ) : null}
+        </div>
       </header>
       {logoutError ? (
-        <p className="form-error" role="alert">
+        <p className="alert alert-error app-alert" role="alert">
           {logoutError}
         </p>
       ) : null}

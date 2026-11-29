@@ -110,4 +110,4 @@ Hasil 29 November 2026:
 
 Ini pengujian aplikasi, bukan evaluasi penelitian.
 
-Batas Fase 3: belum ada kejadian audit (T064–T069), penyimpanan kunci idempotensi (T070), peringatan duplikat (T072–T076), draf (Fase 6), dan halaman riwayat (`/umkm/:id/riwayat` masih "Halaman tidak ditemukan"). Pilihan formulir berlabel "contoh, menunggu konfirmasi dinas" dan atribut wajib "aturan sementara, menunggu keputusan dinas". Halaman daftar, detail, formulir, dan dialog status (T060–T063) **belum diperiksa di peramban**.
+Batas Fase 3: belum ada kejadian audit (T064–T069), penyimpanan kunci idempotensi (T070), peringatan duplikat (T072–T076), draf (Fase 6), dan halaman riwayat (`/umkm/:id/riwayat` masih "Halaman tidak ditemukan"). Pilihan formulir berlabel "contoh, menunggu konfirmasi dinas" dan atribut wajib "aturan sementara, menunggu keputusan dinas". Halaman daftar, detail, formulir, dan dialog status (T060–T063) diperiksa Julius di peramban pada desktop dan lebar 360 px (30 November 2026) mengikuti daftar pemeriksaan Fase 3: semua sesuai.

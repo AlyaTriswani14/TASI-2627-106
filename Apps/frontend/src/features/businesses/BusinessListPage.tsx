@@ -3,6 +3,7 @@
 // Kata kunci pencarian tidak ditaruh di URL halaman (dapat berisi nama/NIK).
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { PageHeader } from "../../components/PageHeader";
 import { SimulasiLabel } from "../../components/SimulasiLabel";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -50,17 +51,20 @@ export function BusinessListPage() {
   const totalPages = load.status === "ready" ? Math.max(1, Math.ceil(load.data.total / PAGE_SIZE)) : 1;
 
   return (
-    <section>
-      <div className="page-head">
-        <h1>Daftar UMKM</h1>
-        {isOperator ? (
-          <Link className="button" to="/umkm/baru">
-            Tambah usaha
-          </Link>
-        ) : null}
-      </div>
+    <section className="page">
+      <PageHeader
+        title="Daftar usaha"
+        description="Usaha yang dapat Anda akses sesuai peran dan desa penugasan."
+        actions={
+          isOperator ? (
+            <Link className="button" to="/umkm/baru">
+              <span aria-hidden="true">+</span> Tambah usaha
+            </Link>
+          ) : null
+        }
+      />
 
-      <form className="toolbar" onSubmit={handleSearch} role="search">
+      <form className="toolbar card" onSubmit={handleSearch} role="search">
         <label className="toolbar-item">
           <span>Cari nama pengusaha atau nama usaha</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={150} />
@@ -85,35 +89,61 @@ export function BusinessListPage() {
         <button type="submit">Cari</button>
       </form>
 
-      {load.status === "loading" ? <StateView state="loading" /> : null}
+      {load.status === "loading" ? <StateView state="loading" message="Memuat daftar usaha…" /> : null}
       {load.status === "error" ? <StateView state="error" message={load.message} onRetry={fetchList} /> : null}
       {load.status === "ready" && load.data.items.length === 0 ? (
-        <StateView state="empty" message={search || status ? "Tidak ada usaha yang cocok." : "Belum ada data usaha."} />
+        <StateView
+          state="empty"
+          message={search || status ? "Tidak ada usaha yang cocok dengan pencarian." : "Belum ada usaha."}
+        />
       ) : null}
       {load.status === "ready" && load.data.items.length > 0 ? (
         <>
-          <p className="muted">{load.data.total} usaha ditemukan.</p>
-          <ul className="card-list">
-            {load.data.items.map((item) => (
-              <li key={item.id} className="card">
-                <Link to={`/umkm/${item.id}`} className="card-title">
-                  {item.business_name ?? "(tanpa nama usaha)"}
-                </Link>
-                <p className="card-line">{item.owner_name ?? "—"}</p>
-                <p className="card-line muted">
-                  {item.business_type_raw ?? "Jenis usaha belum diisi"} · {item.village_name}, {item.district_name}
-                </p>
-                <p className="card-meta">
-                  <span className={`status-badge status-${item.operational_status.toLowerCase()}`}>
-                    {STATUS_LABELS[item.operational_status]}
-                  </span>
-                  <span className="muted">Revisi {item.revision}</span>
-                  <span className="muted">Verifikasi: {formatWib(item.last_verified_at)}</span>
-                  <SimulasiLabel />
-                </p>
-              </li>
-            ))}
-          </ul>
+          <p className="muted result-count">{load.data.total} usaha ditemukan.</p>
+          <div className="table-wrap">
+            <table className="data-table">
+              <caption className="visually-hidden">Daftar usaha, halaman {page}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nama usaha</th>
+                  <th scope="col">Pengusaha</th>
+                  <th scope="col">Jenis usaha</th>
+                  <th scope="col">Desa</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Revisi</th>
+                  <th scope="col">Verifikasi terakhir</th>
+                  <th scope="col">Standardisasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {load.data.items.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label="Nama usaha" className="cell-primary">
+                      <Link to={`/umkm/${item.id}`}>{item.business_name ?? "(tanpa nama usaha)"}</Link>
+                    </td>
+                    <td data-label="Pengusaha">{item.owner_name ?? "—"}</td>
+                    <td data-label="Jenis usaha">{item.business_type_raw ?? "—"}</td>
+                    <td data-label="Desa">
+                      <span>
+                        {item.village_name}
+                        <span className="cell-sub">{item.district_name}</span>
+                      </span>
+                    </td>
+                    <td data-label="Status">
+                      <span className={`status-badge status-${item.operational_status.toLowerCase()}`}>
+                        {STATUS_LABELS[item.operational_status]}
+                      </span>
+                    </td>
+                    <td data-label="Revisi">{item.revision}</td>
+                    <td data-label="Verifikasi terakhir">{formatWib(item.last_verified_at)}</td>
+                    <td data-label="Standardisasi">
+                      <SimulasiLabel />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <nav className="pagination" aria-label="Halaman">
             <button type="button" className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Sebelumnya

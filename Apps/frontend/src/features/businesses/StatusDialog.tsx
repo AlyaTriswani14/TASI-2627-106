@@ -1,6 +1,6 @@
 // Ubah status operasional dengan alasan wajib dari daftar tertutup (FR-025, US3, T063).
 // Tanpa isian bebas; mengirim revisi yang sedang dilihat dan satu Idempotency-Key per tindakan.
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Field } from "../../components/Field";
 import { ApiError, apiRequest } from "../../lib/api";
 import { newRequestKey } from "../../lib/format";
@@ -21,6 +21,10 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const keyRef = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Fokus ke judul panel saat dibuka agar pengguna papan ketik/pembaca layar langsung berada di sini.
+  useEffect(() => headingRef.current?.focus(), []);
 
   function change<T>(setter: (value: T) => void, value: T) {
     keyRef.current = null; // isi berubah: tindakan simpan baru
@@ -61,15 +65,17 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
   }
 
   return (
-    <form className="panel" onSubmit={handleSubmit} aria-labelledby="status-dialog-title">
-      <h2 id="status-dialog-title">Ubah status operasional</h2>
+    <form className="card panel" onSubmit={handleSubmit} aria-labelledby="status-dialog-title" noValidate>
+      <h2 id="status-dialog-title" ref={headingRef} tabIndex={-1}>
+        Ubah status operasional
+      </h2>
       <p className="muted">
         Status sekarang: <strong>{STATUS_LABELS[business.operational_status]}</strong> (revisi {business.revision})
       </p>
       {message ? (
-        <p className="form-error" role="alert">
-          {message}
-        </p>
+        <div className="alert alert-error" role="alert">
+          <strong>Status belum tersimpan.</strong> {message}
+        </div>
       ) : null}
       <Field id="status-new" label="Status baru" required error={errors.operational_status}>
         <select
@@ -95,7 +101,7 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
           ))}
         </select>
       </Field>
-      <div className="actions">
+      <div className="actions form-actions">
         <button type="submit" disabled={submitting}>
           {submitting ? "Menyimpan…" : "Simpan status"}
         </button>
