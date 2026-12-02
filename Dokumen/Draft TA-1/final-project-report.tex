@@ -1,0 +1,311 @@
+% -----------------------------------------------------------------------------
+% Laporan Tugas Akhir TASI-2627-106 (cakupan Seminar TA-I: s.d. Bab IV Desain)
+% Program Studi Sistem Informasi, Institut Teknologi Del
+% Diturunkan dari proyek proposal (final-project-proposal.tex); preamble sama.
+% Konstruksi: Pedoman Pelaksanaan TA v3, Bab 6, Tabel 6 (Hal. 20).
+% Cakupan Seminar TA-I: Laporan "s.d. desain" (Pedoman Tabel 9 dan 11).
+% BERKAS INDUK. Preamble dan urutan dokumen ada di sini; setiap bagian ditulis
+% pada berkasnya sendiri: Header/ (bagian awal), Isi/ (bab dan lampiran).
+% Daftar pustaka disimpan pada references.bib.
+% -----------------------------------------------------------------------------
+\documentclass[12pt,a4paper]{report}
+\renewcommand{\baselinestretch}{1.5}
+
+\usepackage[T1]{fontenc}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{newtxtext,newtxmath}
+\usepackage[utf8]{inputenc}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage[tableposition=top]{caption}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage{enumitem}
+\usepackage{overpic}
+\usepackage{tikz}
+
+% Paragraf rata kiri-kanan tanpa indentasi baris pertama (mengikuti template Proposal TA 2627).
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\captionsetup[table]{labelsep=space}
+\captionsetup[figure]{labelsep=space}
+
+\usetikzlibrary{shapes.geometric, arrows, positioning, fit, calc}
+\definecolor{blu}{RGB}{135,206,250}
+\definecolor{ore}{RGB}{255,140,0}
+\tikzstyle{process} = [rectangle, rounded corners, minimum width=4cm, minimum height=1cm, text centered, text width=5cm, draw=black, fill=blu]
+\tikzstyle{process2} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm, text centered, text width=3cm, draw=black, fill=blu]
+\tikzstyle{decision} = [diamond, minimum width=2.2cm, minimum height=0.3cm, text centered, text width=1.1cm, draw=black, fill=orange!40]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzstyle{box} = [rectangle, rounded corners, minimum height=0.9cm, text centered, text width=3.4cm, draw=black, fill=blu!40, font=\footnotesize]
+\tikzstyle{boxw} = [rectangle, rounded corners, minimum height=0.9cm, text centered, text width=11.5cm, draw=black, fill=blu!25, font=\footnotesize]
+\tikzstyle{boxo} = [rectangle, rounded corners, minimum height=0.9cm, text centered, text width=3.4cm, draw=black, fill=orange!25, font=\footnotesize]
+
+\usepackage{gensymb}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{fancyhdr}   % Custom headers and footers
+\usepackage{helvet}     % Helvetica (Arial-equivalent) for footer text
+\usepackage{adjustbox}  % \resizebox / \adjustbox for wide tables
+
+\title{Retrieval-Grounded Large Language Models for Standardizing Micro, Small, and Medium Enterprise Data in Local Government}
+\author{Tim TASI-2627-106}
+\date{\today}
+
+\renewcommand{\chaptername}{BAB }
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\contentsname}{DAFTAR ISI}
+\renewcommand{\listtablename}{DAFTAR TABEL}
+\renewcommand{\listfigurename}{DAFTAR GAMBAR}
+\renewcommand{\bibname}{DAFTAR PUSTAKA}
+
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+% Template menulis "Gambar 2. 1" / "Tabel 2. 1" (titik + spasi); hapus spasi jika ingin "2.1".
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+
+\usepackage{graphicx}
+% Geometry: top=40mm total (header at ~1.5 cm from top with headsep=25mm+headheight=14pt)
+%           bottom=30mm total; footskip=5mm places footer baseline 25mm from page bottom
+\usepackage[a4paper,top=40mm,bottom=30mm,left=40mm,right=30mm,
+            headheight=15pt,headsep=25mm,footskip=15pt]{geometry}
+
+\usepackage{tocloft}
+\usepackage{notoccite}
+\renewcommand{\cfttoctitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hspace*{\fill}}
+\renewcommand{\cftlottitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hspace*{\fill}}
+\renewcommand{\cftloftitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hspace*{\fill}}
+% Entri Daftar Isi mengikuti template: "BAB I PENDAHULUAN ....... 1"; subbab menjorok
+\renewcommand{\cftchappresnum}{BAB~}
+\setlength{\cftchapnumwidth}{4.2em}
+\renewcommand{\cftchapfont}{\normalfont}
+\renewcommand{\cftchappagefont}{\normalfont}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftsecnumwidth}{2.6em}
+\setlength{\cftsubsecindent}{4.1em}
+\setlength{\cftsubsecnumwidth}{3.2em}
+\renewcommand{\cftfigpresnum}{Gambar~}
+\renewcommand{\cfttabpresnum}{Tabel~}
+\setlength{\cftfignumwidth}{6.4em}
+\setlength{\cfttabnumwidth}{5.6em}
+% Daftar Persamaan (List of Equations)
+% Pakai \persamaan{Keterangan} tepat setelah \end{equation} agar persamaan
+% tercantum di Daftar Persamaan.
+\newlistof{persamaan}{loe}{DAFTAR PERSAMAAN}
+\setlength{\cftpersamaanindent}{1.5em}
+\setlength{\cftpersamaannumwidth}{3em}
+\newcommand{\persamaan}[1]{%
+  \addcontentsline{loe}{persamaan}{\protect\numberline{(\theequation)}#1}\ignorespaces}
+% Counter to save roman page number before switching to Arabic
+\newcounter{savepage}
+
+% Penanda sel pada tabel jadwal (Gantt)
+\newcommand{\ga}{\cellcolor{green!25}}
+\newcommand{\ms}{\cellcolor{orange!50}}
+% Kolom tabel rata kiri dengan lebar tertentu
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\pagenumbering{roman}
+\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing\section{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+\titlespacing\subsection{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+\titlespacing\subsubsection{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+
+\titleformat{\chapter}[display]
+	{\normalfont\normalsize\bfseries\centering}{\chaptertitlename \thechapter \centering}{-10pt}{\normalsize}
+\titlespacing*{\chapter}{0pt}{-30pt}{20pt}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\usepackage{listings}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{1,1,1}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+% Daftar Source Code: label "Source Code" dan penomoran mengikuti bab (1.1., 1.2., ...)
+% Makro untuk istilah berbahasa Inggris (butir C review): \eng{...}
+\newcommand{\eng}[1]{\textit{#1}}
+
+% Lampiran bernomor otomatis: gunakan \lampiranjudul{label}{Judul} pada Isi/Lampiran.tex
+% dan rujuk di teks dengan \lampkadis, \lampstaf, atau Lampiran~\ref{label}.
+\newcounter{lampiran}
+\newcommand{\lampiranjudul}[2]{%
+  \refstepcounter{lampiran}\label{#1}%
+  \addcontentsline{toc}{section}{Lampiran \thelampiran\ #2}%
+  \noindent\textbf{Lampiran \thelampiran}\quad #2\par\vspace{1em}}
+\newcommand{\lampkadis}{Lampiran~\ref{lamp:kadis}}
+\newcommand{\lampstaf}{Lampiran~\ref{lamp:staf}}
+
+\renewcommand{\lstlistingname}{\textit{Source Code}}
+\renewcommand{\lstlistlistingname}{DAFTAR SOURCE CODE}
+\AtBeginDocument{\renewcommand{\thelstlisting}{\arabic{chapter}. \arabic{lstlisting}}}
+\captionsetup[lstlisting]{labelsep=space}
+
+% Load hyperref after packages that customize contents lists and headings.
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks,
+    citecolor=black,
+    filecolor=black,
+    linkcolor=black,
+    urlcolor=black,
+    linkbordercolor=red
+}
+
+% Give TeX limited extra flexibility before reporting an overfull paragraph.
+\setlength{\emergencystretch}{2em}
+
+% ──────────────────────────────────────────────────────────────────────────────
+% Page style definitions
+% ──────────────────────────────────────────────────────────────────────────────
+
+% Footer macro: Arial (Helvetica), 10 pt, bold, right-aligned
+\newcommand{\itdelfooter}{%
+  {\fontfamily{phv}\fontsize{10pt}{12pt}\selectfont\textbf{Institut Teknologi Del}}%
+}
+
+% COVER style (tanpa footer instansi dan tanpa nomor halaman)
+\fancypagestyle{cover}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% FRONT / BACK MATTER style
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%
+  \fancyfoot[R]{\itdelfooter}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% PLAIN style (auto-applied to first page of every \chapter{})
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%
+  \fancyfoot[R]{\itdelfooter}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% MAIN BODY style (non-first chapter pages)
+\fancypagestyle{mainbody}{%
+  \fancyhf{}%
+  \fancyhead[R]{\thepage}%
+  \fancyfoot[R]{\itdelfooter}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% Judul usulan; dipakai pada sampul dan abstrak. Judul berbahasa Inggris dicetak miring.
+% ---------------------------------------------------------------------------
+% MAKRO BANTU DRAF (HAPUS SEBELUM PEMERIKSAAN KELAYAKAN)
+% \TODO{...} tampil merah di PDF; \placeholdergambar{lebar}{tinggi}{ket}.
+% Naskah yang diserahkan harus bebas \TODO dan placeholder.
+% ---------------------------------------------------------------------------
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\placeholdergambar}[3]{%
+  \fbox{\parbox[c][#2][c]{#1}{\centering\textcolor{gray}{\textit{#3}}}}}
+
+\newcommand{\judulusulan}{Retrieval-Grounded Large Language Models for Standardizing Micro, Small, and Medium Enterprise Data in Local Government}
+
+
+\begin{document}
+
+% -- FRONT MATTER (angka Romawi) ----------------------------------------------
+\pagenumbering{roman}
+\pagestyle{frontmatter}
+
+\hypersetup{pageanchor=false}
+\input{Header/sampul}
+\hypersetup{pageanchor=true}
+% Setelah titlepage nomor halaman kembali ke 1, sehingga ABSTRAK berhalaman i (seperti template).
+\input{Header/abstrak}
+\input{Header/abstract}
+\input{Header/orisinalitas}   % BARU: wajib pada Laporan (Pedoman Tabel 6)
+\input{Header/pengesahan}     % BARU: wajib pada Laporan (Pedoman Tabel 6)
+\input{Header/pernyataan_ai}  % pengungkapan AI (Pedoman Bab 5.4)
+
+% Daftar isi dan daftar-daftar (beri % pada daftar yang kosong, bila tidak ada)
+\input{Header/d_isi}
+% Urutan mengikuti Pedoman Tabel 6: Daftar Tabel, lalu Daftar Gambar.
+\input{Header/d_tabel}
+\input{Header/d_gambar}
+\input{Header/d_kode}   % ada Source Code (lst:prompt) di Bab IV; Pedoman Tabel 6: "bila ada"
+\input{Header/d_persamaan}
+% \input{Header/d_istilah}
+
+% Simpan nomor halaman Romawi terakhir agar back matter melanjutkan dari sini
+\setcounter{savepage}{\value{page}}
+
+% -- ISI (angka Arab) ---------------------------------------------------------
+\pagenumbering{arabic}
+\pagestyle{mainbody}
+
+\input{Isi/Pendahuluan}
+\input{Isi/Landasan Teori}
+\input{Isi/Analisis}   % Bab III: dari Subbab 3.3--3.8 proposal + analisis baru
+\input{Isi/Desain}     % Bab IV: dari Subbab 3.1--3.2, 3.9--3.20 proposal + desain baru
+% --- Bab V--VII: di luar cakupan Seminar TA-I (aktifkan pada TA-II) ---
+% \input{Isi/Implementasi}
+% \input{Isi/Hasil dan Pembahasan}
+% \input{Isi/Kesimpulan dan Saran}
+
+% -- BACK MATTER (angka Romawi, melanjutkan front matter) ---------------------
+\clearpage
+\pagenumbering{roman}
+\setcounter{page}{\value{savepage}}
+\pagestyle{frontmatter}
+
+% Daftar Pustaka ditulis dengan aturan IEEE.
+\bibliographystyle{IEEEtran}
+\phantomsection
+\addcontentsline{toc}{chapter}{DAFTAR PUSTAKA}
+\bibliography{references}
+
+\input{Isi/Lampiran}
+
+\end{document}

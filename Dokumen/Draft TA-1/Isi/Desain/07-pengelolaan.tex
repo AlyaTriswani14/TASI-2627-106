@@ -1,0 +1,161 @@
+% ---------------------------------------------------------------------
+% 4.x PERAN, ETIKA, ALAT, RISIKO, LUARAN, DAN JADWAL
+% Asal   : proposal Subbab 3.15--3.20 (teks proposal dipertahankan apa adanya)
+% PJ     : Bersama
+% Perbarui: izin dan akses data telah terbit (G1); status risiko yang tertutup;
+% status telaah etik; jadwal dan titik keputusan. Pedoman Bab 5.2: bila data
+% bersifat rahasia, tanda tangani Surat Pernyataan Menjaga Kerahasiaan Data.
+% ---------------------------------------------------------------------
+\section{Pembagian Peran Tim}
+\label{sec:peran}
+
+Penelitian dilaksanakan oleh tiga mahasiswa dengan beban 4 SKS pada semester ganjil dan 4 SKS pada semester genap per mahasiswa. Pembagian peran dirancang agar setiap mahasiswa memiliki tanggung jawab utama atas satu pertanyaan penelitian dan satu komponen artefak, sekaligus berkontribusi pada integrasi sistem dan penulisan bersama, sebagaimana Tabel~\ref{tab:peran}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|L{0.15\textwidth}|L{0.37\textwidth}|L{0.37\textwidth}|}
+\caption{Pembagian Peran dan Beban Kerja Tim}
+\label{tab:peran}\\
+\hline
+\textbf{Mahasiswa} & \textbf{Semester Ganjil (4 SKS)} & \textbf{Semester Genap (4 SKS)} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mahasiswa} & \textbf{Semester Ganjil (4 SKS)} & \textbf{Semester Genap (4 SKS)} \\ \hline
+\endhead
+M1: Analis proses bisnis dan kualitas data (penanggung jawab RQ2) & Pengurusan izin dan akses data; pemodelan proses \textit{as-is} dan \textit{to-be}; validasi kebutuhan; \textit{data profiling} dan pengukuran kualitas data kiriman desa 2026; rancangan formulir pendataan; anotator kedua untuk 50 \textit{record} kalibrasi & Implementasi modul pendataan dan validasi; integrasi layanan standardisasi dan antrean verifikasi; koordinasi uji coba lapangan dan pelatihan operator desa; penyiapan sampel dan daftar verifikasi tanpa label kondisi; penghitungan kualitas data sebelum--sesudah dengan skrip penilai (tanpa melakukan verifikasi); penghitungan kesalahan entri RQ3 dengan skrip pembanding yang aturannya dikunci; anotator kedua untuk 400 \textit{record} uji \\ \hline
+M2: Perekayasa \textit{pipeline} LLM (penanggung jawab RQ1) & Pedoman anotasi KBLI; kalibrasi dan pengodean 100 \textit{record} pengembangan; indeks KBLI dan \textit{retriever}; eksperimen awal pada data pengembangan; analisis dan \textit{benchmarking} LLM (akurasi, biaya, latensi) dan pemilihan model & Pengodean pertama 400 \textit{record} uji; eksperimen B0--P2b pada model utama \textit{open-weight} dan replikasi pada model \textit{proprietary}; analisis statistik dan galat; verifikasi lapangan RQ2 bersama M3 dan penetapan kesesuaian nilai yang tidak dapat diputuskan skrip penilai, termasuk kesalahan entri RQ3, dari daftar tanpa label kondisi; pemandu sesi tugas RQ3 \\ \hline
+M3: Perekayasa analitik dan pendukung keputusan (penanggung jawab RQ3) & Perancangan arsitektur, basis data, dan antarmuka; penetapan kriteria dan bobot pemeringkatan bersama dinas; rancangan instrumen evaluasi pengguna & Implementasi \textit{dashboard} rekapitulasi dan pemeringkatan sederhana; evaluasi \textit{within-subject} dan analisis RQ3 (tanpa memandu sesi dan tanpa menghitung kesalahan); anotator ketiga (adjudikasi); verifikasi lapangan RQ2 bersama M2 \\ \hline
+Bersama & Studi literatur; wawancara; proposal; laporan TA-1 & \textit{Functional testing}; laporan Tugas Akhir; manuskrip JCIS \\ \hline
+\end{longtable}
+}
+
+\section{Etika Penelitian dan Pelindungan Data}
+\label{sec:etika}
+
+Penelitian ini memproses data yang memuat informasi pribadi pelaku usaha, sehingga pelaksanaannya mengikuti prinsip UU Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi \cite{uupdp2022}. Langkah yang ditempuh meliputi: (1) penggunaan data dan pelaksanaan uji coba berdasarkan surat izin dan persetujuan tertulis dinas serta izin dari desa yang menjadi lokasi uji coba; (2) pemisahan atribut identitas dari atribut yang diproses LLM, sehingga layanan LLM eksternal hanya menerima teks jenis usaha, deskripsi produk, dan nama kecamatan; (3) penggunaan model \textit{open-weight} pada infrastruktur lokal untuk pemrosesan yang tidak dapat dipisahkan dari data pribadi; (4) penyimpanan data pada \textit{server} dengan kontrol akses dan enkripsi; (5) persetujuan setelah penjelasan (\textit{informed consent}) dari partisipan evaluasi pengguna; serta (6) publikasi \textit{gold standard} hanya dalam bentuk teranonimkan setelah memperoleh persetujuan dinas. Kepatuhan terhadap butir (2) diperiksa melalui daftar periksa yang membandingkan seluruh masukan yang dikirim ke layanan LLM selama eksperimen dan uji coba dengan atribut yang diizinkan, yaitu teks jenis usaha, deskripsi produk, dan nama kecamatan (KNF-02), serta memeriksa \textit{audit trail} untuk memastikan setiap keputusan akhir atas keluaran yang diteruskan ke antrean verifikasi dicatat atas nama verifikator manusia (KNF-04). Hasil pemeriksaan ini dilaporkan sebagai bukti pemenuhan kebutuhan nonfungsional KNF-02 dan KNF-04, bukan sebagai bukti efektivitas komponen LLM. Berkas lembar kerja dinas memuat identitas sekitar sepuluh ribu pelaku usaha (nama, NIK, alamat, dan nomor telepon). Berkas asli disimpan terenkripsi dengan akses terbatas pada tim peneliti, sedangkan salinan kerja yang dipakai untuk profil, pengambilan sampel, dan eksperimen memuat pengenal pseudonim sebagai pengganti atribut identitas. Proposal, laporan, dan manuskrip tidak memuat data pelaku usaha yang sebenarnya; seluruh contoh bersifat fiktif atau tersamarkan. Penggunaan kecerdasan buatan generatif dalam penelitian dan penulisan akan diungkapkan sesuai ketentuan jurnal sasaran.
+
+Dalam transkrip yang disertakan pada naskah, nama orang ditulis dengan inisial. Persetujuan staf untuk diwawancarai tidak mencakup pencantuman nama pihak ketiga. Tim memeriksa kutipan, identitas penutur, dan rincian yang dapat menunjuk langsung kepada seseorang sebelum naskah dibagikan (\lampstaf{} dan \lampkadis).
+
+Tiga langkah tambahan ditempuh. Pertama, persetujuan etik penelitian diajukan kepada unit yang berwenang di Institut Teknologi Del sebelum pengambilan data yang melibatkan manusia dimulai, yaitu sebelum sesi evaluasi pengguna dan sebelum verifikasi silang yang menghubungi pelaku usaha; apabila unit tersebut menyatakan penelitian ini tidak memerlukan telaah etik, pernyataan tersebut dilampirkan pada Laporan Tugas Akhir. Kedua, pelaku usaha yang dihubungi untuk verifikasi silang akurasi data diberi penjelasan mengenai tujuan penelitian, data yang akan dikonfirmasi, dan hak untuk menolak, lalu persetujuannya direkam secara lisan dan dicatat pada lembar verifikasi; penolakan dicatat sebagai data tidak terverifikasi dan tidak digantikan dengan dugaan. Ketiga, karena teks bebas pada atribut jenis usaha dapat memuat data pribadi, misalnya nama pemilik yang menjadi bagian nama warung, \textit{pipeline} menjalankan deteksi dan penyamaran pola nama orang serta nomor telepon pada teks tersebut sebelum teks dikirim ke layanan LLM. Langkah ini menjadi bagian daftar periksa KNF-02, dan proporsi teks yang tersamarkan dilaporkan bersama hasil pemeriksaan kepatuhan.
+
+\section{Alat dan Bahan Penelitian}
+\label{sec:alat}
+
+Alat dan bahan penelitian disajikan pada Tabel~\ref{tab:tools}. Model dipilih melalui fase analisis dan \textit{benchmarking} LLM pada semester ganjil (Subbab~\ref{sec:benchmark}); versi spesifik model dan pustaka dikunci sebelum data uji dijalankan dan dicatat untuk keterulangan.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.04\textwidth}|L{0.24\textwidth}|L{0.30\textwidth}|L{0.32\textwidth}|}
+\caption{Alat dan Bahan Penelitian}
+\label{tab:tools}\\
+\hline
+\textbf{No.} & \textbf{Alat / Bahan} & \textbf{Spesifikasi / Keterangan} & \textbf{Fungsi dalam Penelitian} \\ \hline
+\endfirsthead
+\hline
+\textbf{No.} & \textbf{Alat / Bahan} & \textbf{Spesifikasi / Keterangan} & \textbf{Fungsi dalam Penelitian} \\ \hline
+\endhead
+1 & Bahasa pemrograman & Python 3.11 atau lebih baru & \textit{Pipeline} standardisasi, analitik, dan analisis statistik \\ \hline
+2 & Kerangka kerja \textit{backend} & FastAPI & API dan logika bisnis \\ \hline
+3 & Kerangka kerja \textit{frontend} & Aplikasi \textit{web} responsif (React) & Formulir pendataan dan \textit{dashboard} \\ \hline
+4 & Basis data & PostgreSQL dengan ekstensi pgvector & Penyimpanan data UMKM dan indeks vektor KBLI \\ \hline
+5 & LLM & Satu model \textit{proprietary} melalui API dan satu model \textit{open-weight} lokal & Standardisasi deskripsi usaha \\ \hline
+6 & Model \textit{embedding} & Model \textit{embedding} multibahasa yang mendukung Bahasa Indonesia & \textit{Retrieval} semantik kandidat KBLI \\ \hline
+7 & Pustaka analitik & pandas, scikit-learn, scipy, statsmodels & \textit{Data profiling}, rekapitulasi, perhitungan metrik, dan uji statistik \\ \hline
+8 & Alat anotasi & Label Studio & Penyusunan \textit{gold standard} KBLI \\ \hline
+9 & Pemodelan proses & Notasi BPMN 2.0 (misalnya Bizagi Modeler atau Camunda Modeler) & Model proses \textit{as-is} dan \textit{to-be} \\ \hline
+10 & Perangkat keras & Komputer dengan GPU untuk model \textit{open-weight}; \textit{server} aplikasi & Inferensi lokal dan penyebaran \textit{prototype} \\ \hline
+11 & Kamus KBLI 2025 & Peraturan BPS Nomor 7 Tahun 2025 \cite{bps2025perban7} & Basis pengetahuan \textit{retrieval} \\ \hline
+12 & Data UMKM dinas & Berkas data UMKM tahun 2026 hasil pengumpulan berjenjang dari desa ke kecamatan hingga dinas & \textit{Gold standard}, \textit{data profiling}, dan kondisi sebelum \\ \hline
+13 & Instrumen evaluasi & SUS, \textit{raw} NASA-TLX, perangkat lunak perekam layar, dan kunci jawaban tugas & Evaluasi pengguna \\ \hline
+14 & Pengelolaan versi & Git dan repositori daring & Pengelolaan kode, \textit{prompt}, dan dokumentasi \\ \hline
+\end{longtable}
+}
+
+\section{Risiko dan Mitigasi}
+\label{sec:risiko}
+
+Risiko utama pelaksanaan penelitian beserta mitigasinya disajikan pada Tabel~\ref{tab:risiko}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.04\textwidth}|L{0.30\textwidth}|L{0.13\textwidth}|L{0.42\textwidth}|}
+\caption{Risiko Penelitian dan Mitigasi}
+\label{tab:risiko}\\
+\hline
+\textbf{No.} & \textbf{Risiko} & \textbf{Tingkat} & \textbf{Mitigasi} \\ \hline
+\endfirsthead
+\hline
+\textbf{No.} & \textbf{Risiko} & \textbf{Tingkat} & \textbf{Mitigasi} \\ \hline
+\endhead
+% TODO-LAPORAN: redaksi ini masih berstatus tahap proposal; perbarui sesuai kondisi per tanggal laporan.
+1 & Keterlambatan akses data karena beban kerja staf dinas & Tinggi & Surat resmi segera setelah Seminar Proposal; permintaan data bertahap; titik keputusan G1 \\ \hline
+2 & Partisipasi desa percontohan rendah atau izin pelaksanaan di desa belum terbit & Sedang & Pemilihan desa bersama dinas; pelatihan singkat di lokasi; surat pengantar dari dinas; jalur cadangan berupa studi terkontrol dengan staf dinas dan perwakilan desa pada data kiriman desa 2026; titik keputusan G3 \\ \hline
+3 & Kinerja standardisasi tidak memenuhi kriteria & Sedang & Antrean verifikasi manusia; pembatasan tingkat granularitas; titik keputusan G2 \\ \hline
+4 & Biaya API LLM melebihi anggaran atau kebijakan data membatasi penggunaan layanan eksternal & Sedang & Penggunaan model \textit{open-weight} lokal sebagai alternatif utama; pembatasan jumlah panggilan pada eksperimen \\ \hline
+5 & Konektivitas internet di desa tidak stabil & Sedang & Antarmuka ringan dengan penyimpanan isian sementara; uji coba juga dilakukan di kantor desa atau kecamatan \\ \hline
+6 & Jumlah operator desa hanya enam sampai delapan sehingga daya uji Wilcoxon terbatas & Tinggi & Satu sampai dua operator pada setiap desa di tiga sampai empat desa; desain \textit{within-subject}; RQ3 diperlakukan eksploratif dengan nilai $p$ eksak, ukuran efek, dan interval kepercayaan; apabila kurang dari enam, RQ3 dilaporkan secara deskriptif dengan ukuran efek tanpa kesimpulan inferensial; jumlah kesalahan entri dengan kurang dari enam pasangan berselisih tidak nol dilaporkan secara deskriptif; triangulasi dengan data kualitatif; pembatasan klaim generalisasi \\ \hline
+7 & Perubahan versi atau ketersediaan model LLM selama penelitian & Rendah & Penguncian versi model dan dokumentasi tanggal akses; pelaporan hasil per versi \\ \hline
+8 & Pengodean ganda 400 \textit{record} uji (800 pengodean, atau 1.000 bersama data pengembangan dan kalibrasi) memakan waktu lebih lama dari jadwal, atau kesepakatan antar-anotator rendah & Sedang & Kalibrasi pedoman pada 50 \textit{record} disertai pencatatan waktu pengodean untuk menetapkan target harian; pengodean data uji diselesaikan pada awal semester genap sebelum eksperimen standardisasi; adjudikasi oleh anotator ketiga dan konsultasi dengan staf dinas; pelaporan kappa beserta interval kepercayaan; eksperimen pada data uji dimulai setelah seluruh label final dikunci \\ \hline
+9 & Isian jenis usaha terlalu umum untuk dikodekan sampai tingkat kelompok lima digit & Sedang & Status \texttt{PERLU\_VERIFIKASI} dalam pedoman anotasi dan keluaran model; evaluasi pada beberapa tingkat granularitas; pelaporan proporsi \textit{record} yang tidak dapat dikodekan; titik keputusan G2 \\ \hline
+10 & Tidak ada model \textit{open-weight} kandidat yang memenuhi ambang kelayakan, atau perangkat GPU dan biaya API tidak memadai untuk fase analisis dan \textit{benchmarking} & Sedang & Ambang kelayakan ditetapkan bersama dinas sebelum pengukuran; kandidat dengan ukuran berbeda, termasuk model terkuantisasi; model \textit{proprietary} sebagai cadangan dengan masukan yang dibatasi pada atribut yang diizinkan (KNF-02); tindak lanjut mengikuti titik keputusan G2 \\ \hline
+11 & \textit{Record} kondisi sebelum dikumpulkan lebih awal daripada kondisi sesudah sehingga selisih akurasi atribut dapat mencerminkan perubahan keadaan usaha, bukan hanya proses pendataan & Sedang & Selisih ditafsirkan sebagai efek gabungan fitur \textit{prototype} dan perbedaan waktu; verifikator tidak mengetahui kondisi asal \textit{record}; keterbatasan dilaporkan bersama hasil RQ2 \\ \hline
+12 & Kapasitas verifikasi lapangan (sekitar 1,3 kunjungan dan 4 telepon per hari untuk dua verifikator) tidak mencapai target 84 \textit{record} & Tinggi & Verifikasi oleh M2 dan M3 selama empat minggu, campuran kunjungan dan telepon dengan cara verifikasi yang ditetapkan acak pada kedua kondisi; pencatatan cara verifikasi per \textit{record}; verifikasi dihentikan lebih awal bila target tercapai; apabila \textit{record} terverifikasi kurang dari 42 per kondisi, akurasi dilaporkan secara deskriptif dan peningkatan tidak dinyatakan terbukti \\ \hline
+\end{longtable}
+}
+
+\section{Rencana Luaran dan Publikasi}
+\label{sec:luaran}
+
+Luaran penelitian meliputi: (1) \textit{prototype} sistem informasi pendataan dan pendukung keputusan pembinaan UMKM beserta dokumentasi; (2) \textit{gold standard} pengodean KBLI 2025 sebanyak 400 \textit{record} uji yang dikodekan dua anotator, beserta pedoman anotasi; (3) \textit{pipeline} standardisasi yang terdokumentasi, termasuk hasil analisis dan \textit{benchmarking} LLM, \textit{prompt}, konfigurasi model, dan skrip analisis; (4) laporan evaluasi eksperimen standardisasi, kualitas data, dan efisiensi entri; (5) laporan Tugas Akhir; serta (6) manuskrip artikel ilmiah untuk \textit{Journal of Computer Information Systems}.
+
+Kesesuaian penelitian dengan cakupan JCIS disajikan pada Tabel~\ref{tab:jcis}. Manuskrip akan disusun sesuai ketentuan jurnal, yaitu judul tidak melebihi sepuluh kata, abstrak tidak terstruktur sekitar 150 kata, tiga sampai lima kata kunci, panjang naskah tidak melebihi 8.000 kata, serta pernyataan penggunaan kecerdasan buatan generatif dan pernyataan ketersediaan data. Judul kerja manuskrip adalah \textit{``Retrieval-Grounded LLMs for Standardizing MSME Data in Local Government''}. Kerangka manuskrip disusun pada tahap penulisan laporan.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|L{0.30\textwidth}|L{0.62\textwidth}|}
+\caption{Kesesuaian Penelitian dengan Cakupan \textit{Journal of Computer Information Systems}}
+\label{tab:jcis}\\
+\hline
+\textbf{Topik Cakupan JCIS} & \textbf{Komponen Penelitian} \\ \hline
+\endfirsthead
+\hline
+\textbf{Topik Cakupan JCIS} & \textbf{Komponen Penelitian} \\ \hline
+\endhead
+\textit{Analytics, Business Intelligence, Decision Support Systems} & \textit{Dashboard} rekapitulasi dan pemeringkatan sederhana; kelanjutan agenda penelitian LLM untuk analisis teks \textit{business intelligence} \cite{lotfipoor2026llm} \\ \hline
+\textit{Data Management, Data Mining, Database Design and Development} & Standardisasi data berbasis \textit{retrieval-grounded} LLM, pengukuran kualitas data pada enam dimensi \cite{iso25012,govuk2021dqdimensions}, dan perancangan basis data \\ \hline
+\textit{Systems Analysis, Design, and/or Implementation} & Analisis proses \textit{as-is}/\textit{to-be}, rekayasa kebutuhan, dan pengembangan artefak dengan DSR \\ \hline
+\textit{Human-Computer Interaction} & Evaluasi efisiensi entri, beban kerja, dan \textit{usability} oleh aparatur \\ \hline
+\textit{Ethical and Legal Issues of IT} & Pelindungan data pribadi dan rancangan pemrosesan LLM yang membatasi pengiriman data pribadi \\ \hline
+\end{longtable}
+}
+
+% REVISI 1 Des 2026 (malam): Subbab Jadwal Penelitian (Tabel jadwal semester
+% ganjil dan genap serta paragraf urutan ketergantungan) dihapus dari Laporan
+% TA-1 sesuai arahan pembimbing 23 Nov. Tabel titik keputusan dipertahankan.
+\section{Titik Keputusan Penelitian}
+\label{sec:gate}
+
+Pelaksanaan penelitian dikendalikan melalui empat titik keputusan (\textit{decision gate}) sebagaimana Tabel~\ref{tab:gate}. Setiap titik keputusan memiliki kriteria yang terukur dan rencana alternatif apabila kriteria tidak terpenuhi.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.06\textwidth}|L{0.16\textwidth}|L{0.33\textwidth}|L{0.34\textwidth}|}
+\caption{Titik Keputusan Penelitian}
+\label{tab:gate}\\
+\hline
+\textbf{Kode} & \textbf{Waktu} & \textbf{Kriteria} & \textbf{Rencana Alternatif} \\ \hline
+\endfirsthead
+\hline
+\textbf{Kode} & \textbf{Waktu} & \textbf{Kriteria} & \textbf{Rencana Alternatif} \\ \hline
+\endhead
+G1 & Minggu ke-12 semester ganjil (23--27 Nov 2026) & Data dinas diterima dan izin penelitian terbit & Pedoman anotasi dan aturan kata kunci tetap disiapkan tanpa memakai data; pengajuan ulang melalui pimpinan program studi; pengodean dan \textit{benchmarking} digeser mengikuti tanggal izin; apabila G2 belum tercapai pada Seminar TA-1, yang dilaporkan adalah jumlah \textit{record} pengembangan yang telah dikodekan, kappa kalibrasi, hasil \textit{benchmarking} yang telah selesai, dan alasan keterlambatan, dan penyelesaiannya harus selesai sebelum eksperimen standardisasi pada semester genap tanpa menyentuh 400 \textit{record} uji \\ \hline
+G2 & Seminar TA-1 (14--18 Des 2026) & Fase analisis dan \textit{benchmarking} LLM selesai, dan model utama (\textit{open-weight}) serta model replikasi (\textit{proprietary}) beserta konfigurasi \textit{prototype} untuk uji coba lapangan (Subbab~\ref{sec:evalpengguna}) tercatat pada \textit{log}; sebagai cek arah, Acc@1 golongan pokok kondisi P1 pada data pengembangan (100 \textit{record}) lebih tinggi daripada kondisi B0 dan B1, dibandingkan secara deskriptif tanpa uji signifikansi karena sampel kecil; G2 bukan bukti efektivitas, yang hanya diuji pada data uji (Subbab~\ref{sec:eksperimen}) & Apabila tidak ada kandidat yang memenuhi ambang kelayakan, ambang ditinjau bersama dinas atau kandidat model lain diuji; perbaikan \textit{retriever}, glosarium, dan contoh \textit{few-shot} pada data pengembangan; apabila tetap tidak terpenuhi, seluruh keluaran diteruskan ke antrean verifikasi manusia dan hasil dilaporkan apa adanya. Apabila aturan kata kunci tidak dapat dibedakan dari P1 (langkah pertama Subbab~\ref{sec:benchmark}), peran LLM ditinjau bersama pembimbing dengan dua pilihan, yaitu aturan kata kunci ditambahkan sebagai kondisi pembanding pada eksperimen RQ1, atau LLM hanya dipakai untuk isian yang tidak tercakup aturan; pilihan dan alasannya dicatat pada \textit{log} dan dilaporkan pada Seminar TA-1 \\ \hline
+G3 & Minggu ke-6 semester genap (22--26 Mar 2027) & \textit{Prototype} lulus \textit{functional testing}; sekurang-kurangnya tiga desa percontohan bersedia berpartisipasi dan izin pelaksanaan terbit & Studi terkontrol dengan staf dinas dan perwakilan desa pada data kiriman desa 2026 \\ \hline
+G4 & Minggu ke-9 semester genap (12--16 Apr 2027) & Uji coba lapangan selesai; data RQ3 lengkap; sekurang-kurangnya 37 \textit{record} sampel RQ2 terverifikasi secara total pada kedua kondisi, bukan per kondisi, yaitu sekitar separuh target 84 \textit{record} karena verifikasi pada minggu ke-9 baru berjalan sepuluh hari kerja dari dua puluh; dasar perhitungannya $10 \times (1{,}3 + 4) \times (1 - 0{,}3) \approx 37$ pada $q = 0{,}3$ (Subbab~\ref{sec:evalkualitas}) & Seminar Hasil menyajikan hasil RQ1 dan RQ3 serta hasil sementara RQ2; penyebab keterlambatan dicatat; verifikasi dilanjutkan hingga minggu ke-11 tanpa menambah hari, dan apabila kurang dari 42 \textit{record} per kondisi, akurasi dilaporkan secara deskriptif (Subbab~\ref{sec:evalkualitas}) \\ \hline
+\end{longtable}
+}

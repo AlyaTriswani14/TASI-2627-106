@@ -1,0 +1,153 @@
+% ---------------------------------------------------------------------
+% 4.x RANCANGAN ARTEFAK
+% Asal   : proposal Subbab 3.9 (teks proposal dipertahankan apa adanya)
+% PJ     : M3 (proses dan pendataan: M1; pipeline: M2)
+% Pedoman Bab 6.2: desain harus rinci sampai mekanisme evaluasi.
+% BARU: proses to-be (BPMN), basis data (ERD + kamus data), rancangan antarmuka,
+% serta kriteria dan bobot pemeringkatan yang ditetapkan bersama dinas.
+% ---------------------------------------------------------------------
+\section{Rancangan Artefak}
+\label{sec:artefak}
+
+\subsection{Arsitektur Sistem}
+
+Artefak dirancang sebagai aplikasi \textit{web} dengan empat lapisan, sebagaimana Gambar~\ref{fig:arsitektur}. Lapisan antarmuka menyediakan formulir pendataan bagi operator desa serta \textit{dashboard} dan antrean verifikasi bagi staf dinas. Lapisan aplikasi menangani autentikasi, kontrol akses, validasi, dan alur verifikasi. Lapisan layanan analitis terdiri atas layanan standardisasi berbasis LLM dan layanan rekapitulasi serta pemeringkatan sederhana. Lapisan data menyimpan data UMKM, kamus KBLI 2025 beserta indeks vektornya, referensi wilayah, dan \textit{audit trail}. Layanan LLM digambarkan terpisah karena dapat berupa model \textit{open-weight} yang dijalankan secara lokal atau model \textit{proprietary} yang diakses melalui API; layanan ini hanya menerima teks jenis usaha, deskripsi produk, dan nama kecamatan (KNF-02). Teknologi pada setiap lapisan mengikuti Tabel~\ref{tab:tools}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm and 0.35cm, lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}]
+  % Lapisan antarmuka
+  \node (u1) [box, text width=4.8cm, minimum height=1.3cm] {Formulir pendataan terpandu (operator desa)\\[1pt]\textit{React}, peramban seluler};
+  \node (u2) [box, text width=4.8cm, minimum height=1.3cm, right=0.8cm of u1] {\textit{Dashboard}, antrean verifikasi, dan pemeringkatan sederhana (staf dinas)\\[1pt]\textit{React}};
+  \path (u1.south) -- (u2.south) coordinate[midway] (mu);
+  % Lapisan aplikasi
+  \node (ap) [boxw, below=1.3cm of mu] {\textbf{Lapisan aplikasi} (\textit{FastAPI}, Python): autentikasi, kontrol akses berbasis peran, validasi aturan domain, deteksi duplikasi, pemisahan data pribadi, alur verifikasi, \textit{audit trail}, ekspor};
+  % Lapisan layanan analitis dan layanan LLM
+  \node (l1) [box, text width=3.6cm, minimum height=1.5cm, below=1.3cm of ap.south, xshift=-0.35cm] {Layanan standardisasi KBLI: \textit{retriever} hibrida (BM25 + \textit{embedding} multibahasa) dan validator kode};
+  \node (l2) [box, text width=3.6cm, minimum height=1.5cm, below=1.3cm of ap.south, xshift=3.75cm] {Layanan analitis (klasifikasi skala usaha, rekapitulasi, skor prioritas)};
+  \node (llm) [boxo, text width=2.5cm, minimum height=1.5cm, left=1.5cm of l1] {Layanan LLM: \textit{open-weight} lokal atau API \textit{proprietary}};
+  \coordinate (ml) at (l1.south -| mu);
+  % Lapisan data
+  \node (db) [boxw, below=1.3cm of ml] {\textbf{Lapisan data} (PostgreSQL + \textit{pgvector}): basis data UMKM; kamus KBLI 2025 dan indeks vektor; referensi wilayah; bobot kriteria; \textit{audit trail}};
+  % Alur data
+  \draw[arrow] (u1) -- node[lbl] {isian \textit{record}} (u1 |- ap.north);
+  \draw[arrow] (u2 |- ap.north) -- node[lbl] {antrean dan\\rekapitulasi} (u2);
+  \draw[arrow] ([xshift=-0.5cm]l1.north |- ap.south) -- node[lbl, left=2pt] {teks jenis usaha} ([xshift=-0.5cm]l1.north);
+  \draw[arrow] ([xshift=0.5cm]l1.north) -- node[lbl, right=2pt] {kode, status,\\skor konsistensi} ([xshift=0.5cm]l1.north |- ap.south);
+  \draw[arrow, <->] (ap.south -| l2.north) -- (l2.north);
+  \draw[arrow, <->] (llm) -- node[lbl, above=2pt] {tanpa data\\pribadi} (l1);
+  \draw[arrow, <->] (l1) -- (l1 |- db.north);
+  \draw[arrow, <->] (l2) -- (l2 |- db.north);
+  \end{tikzpicture}
+  \caption{Arsitektur Artefak}
+  \label{fig:arsitektur}
+\end{figure}
+
+% ===== BARU =====
+\subsection{Model Proses Bisnis \textit{To-Be}}
+\label{subsec:tobe}
+% Bandingkan dengan Gambar~\ref{fig:bpmn-asis}; tandai langkah yang berubah
+% dan peran verifikator manusia (KNF-04).
+\TODO{Uraian proses to-be dan perbedaannya dengan proses as-is.}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergambar{0.9\linewidth}{6cm}{BPMN to-be dengan prototype}
+  % \includegraphics[width=\linewidth]{Gambar/bpmn-tobe.pdf}
+  \caption{Model Proses Bisnis \textit{To-Be} Pendataan UMKM}
+  \label{fig:bpmn-tobe}
+\end{figure}
+
+\subsection{Rancangan Basis Data}
+\label{subsec:basisdata}
+% Tunjukkan pemisahan atribut identitas dari atribut yang diproses LLM (KNF-02).
+\TODO{Uraian entitas, relasi, dan kamus data.}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergambar{0.9\linewidth}{7cm}{Entity Relationship Diagram}
+  % \includegraphics[width=\linewidth]{Gambar/erd.pdf}
+  \caption{\textit{Entity Relationship Diagram} \textit{Prototype}}
+  \label{fig:erd}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Kamus Data Entitas \TODO{nama entitas}}
+  \label{tab:kamus-data}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|L{0.22\textwidth}|L{0.16\textwidth}|Y|}
+  \hline
+  \textbf{No.} & \textbf{Atribut} & \textbf{Tipe} & \textbf{Keterangan} \\ \hline
+  1 & [...] & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+% ===== AKHIR BARU =====
+
+\subsection{\textit{Pipeline} Standardisasi KBLI}
+
+\textit{Pipeline} standardisasi terdiri atas lima langkah. Pertama, prapemrosesan menormalkan ejaan, singkatan umum, dan format penulisan, serta memisahkan atribut data pribadi sehingga hanya teks jenis usaha, deskripsi produk (hanya tersedia pada data hasil formulir baru), dan nama kecamatan yang diteruskan ke LLM. Prapemrosesan ini identik untuk seluruh kondisi eksperimen; glosarium istilah lokal tidak diterapkan pada tahap ini, melainkan disertakan sebagai konteks pada \textit{prompt} kondisi P2a (Subbab~\ref{sec:eksperimen}). Kedua, \textit{retriever} hibrida yang menggabungkan skor leksikal BM25 dan kemiripan vektor \textit{embedding} multibahasa mengambil $k$ kandidat kelompok KBLI beserta judul dan uraiannya; nilai $k$ dipilih dari $\{5, 10, 20\}$ dengan aturan keputusan berupa nilai $k$ terkecil yang mencapai \textit{Recall@k} sekurang-kurangnya 0,90 pada tingkat golongan pokok pada data pengembangan, sepanjang panjang masukan tidak melampaui batas konteks model yang dipakai. Kisaran tersebut dipilih karena studi pemetaan deskripsi pekerjaan ke taksonomi resmi memakai jumlah kandidat pada orde yang sama \cite{achananuparp2025occupation}, sedangkan nilai $k$ yang lebih besar menambah panjang \textit{prompt} dan biaya tanpa jaminan peningkatan cakupan. Penggabungan skor BM25 dan skor kemiripan vektor dilakukan dengan \textit{reciprocal rank fusion} \cite{cormack2009rrf}, yang dipilih karena hanya memerlukan peringkat dan tidak menuntut penyetaraan skala antara kedua skor; bobot linear yang ditala pada data pengembangan dipakai sebagai pembanding, dan pilihan yang dipakai pada data uji ditetapkan berdasarkan \textit{Recall@k} pada data pengembangan. Ketiga, LLM menerima deskripsi usaha dan daftar kandidat, kemudian mengembalikan keluaran terstruktur sebagaimana Source Code~\ref{lst:prompt}; bidang \texttt{keyakinan} (\textit{confidence score} yang dinyatakan sendiri oleh model) dicatat tetapi tidak dipakai sebagai sinyal pemilah karena nilai tersebut cenderung berlebihan \cite{xiong2024calibration}. Keempat, validator memeriksa bahwa kode keluaran terdapat dalam kandidat dan kamus KBLI. Kelima, \textit{record} berstatus \texttt{PERLU\_VERIFIKASI}, atau yang skor konsistensinya (Subbab~\ref{sec:eksperimen}) berada di bawah \textit{threshold} yang ditetapkan pada data pengembangan, diteruskan ke antrean verifikasi staf dinas. Pemetaan dari kode KBLI ke klaster sektor pembinaan dinas, misalnya tenun dan kriya, olahan pangan, perdagangan, dan jasa, dilakukan menggunakan tabel pemetaan deterministik yang disepakati bersama dinas.
+
+\begin{lstlisting}[language={}, caption={Rancangan Struktur \textit{Prompt} dan Keluaran Standardisasi KBLI}, label={lst:prompt}]
+[SISTEM]
+Anda adalah anotator Klasifikasi Baku Lapangan Usaha Indonesia (KBLI) 2025.
+Pilih SATU kode dari DAFTAR KANDIDAT yang paling sesuai dengan kegiatan
+usaha utama. Jangan membuat kode di luar daftar. Jika deskripsi tidak
+cukup untuk menentukan kode, kembalikan status "PERLU_VERIFIKASI".
+
+[GLOSARIUM LOKAL]
+mi gomak = mi khas Batak; ulos = kain tenun tradisional Batak; ...
+
+[DESKRIPSI USAHA]
+jenis_usaha: "<teks dari formulir>"
+produk_utama: "<teks dari formulir; kosong untuk data dinas lama>"
+kecamatan: "<nama kecamatan>"
+
+[DAFTAR KANDIDAT]
+1. <kode> | <judul> | <uraian singkat>
+...
+k. <kode> | <judul> | <uraian singkat>
+
+[FORMAT KELUARAN JSON]
+{
+  "kode_kbli": "<kode dari daftar atau null>",
+  "status": "TERKODE | PERLU_VERIFIKASI",
+  "keyakinan": "<bilangan 0.0 - 1.0>",
+  "alasan": "<maksimal dua kalimat>"
+}
+\end{lstlisting}
+
+\subsection{Modul Pendataan dan Kualitas Data}
+
+Modul pendataan menyediakan formulir terpandu dengan daftar pilihan untuk atribut berdomain tertutup, isian bebas hanya untuk deskripsi usaha dan produk, validasi aturan domain pada saat pengisian, serta peringatan kemungkinan duplikasi berdasarkan kesamaan NIK serta kemiripan nama pengusaha, nama usaha, dan alamat dalam satu desa. Setiap pembaruan mencatat waktu verifikasi dan identitas operator sehingga kemutakhiran dapat diukur. Data lembar kerja kiriman desa diimpor melalui fungsi pemetaan atribut dan diproses oleh \textit{pipeline} standardisasi yang sama.
+
+% ===== BARU (bagian Modul Pendataan) =====
+% Rincian aturan validasi dan rancangan antarmuka formulir.
+\TODO{Rincian aturan validasi dan rancangan antarmuka modul pendataan.}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergambar{0.9\linewidth}{7cm}{Wireframe formulir pendataan UMKM}
+  % \includegraphics[width=\linewidth]{Gambar/wireframe-form.pdf}
+  \caption{Rancangan Antarmuka Formulir Pendataan}
+  \label{fig:wireframe-form}
+\end{figure}
+% ===== AKHIR BARU =====
+
+\subsection{Modul Pendukung Keputusan}
+
+Modul pendukung keputusan terdiri atas dua fungsi. Fungsi rekapitulasi menyajikan jumlah dan sebaran UMKM per kecamatan, desa, klaster sektor, KBLI, dan skala usaha, serta status pengiriman data per desa. Fungsi pemeringkatan menghitung skor prioritas kandidat dengan SAW (Persamaan~\eqref{eq:saw}, Subbab~\ref{sec:spk}) menggunakan bobot kriteria yang ditetapkan langsung oleh Kepala Dinas atau Kepala Bidang tanpa penurunan bobot melalui AHP. Kandidat kriteria awal meliputi kesesuaian dengan sektor prioritas, status wirausaha pemula, kesiapan legalitas, kesiapan produk, dan riwayat penerimaan bantuan. Pemerataan antarwilayah diterapkan sebagai batasan kuota per kecamatan yang dapat diatur oleh pengguna. Fungsi ini diimplementasikan sebagai fitur pendukung keputusan agar artefak memiliki fungsi pendukung keputusan; keluarannya tidak diuji dan kesesuaiannya dengan pertimbangan ahli tidak dinilai.
+
+% ===== BARU (bagian Modul Pendukung Keputusan) =====
+\TODO{Kriteria dan bobot yang ditetapkan bersama dinas (tanggal, pihak, dasar penetapan).}
+
+\begin{table}[H]
+  \centering
+  \caption{Kriteria dan Bobot Pemeringkatan}
+  \label{tab:kriteria-bobot}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|Y|>{\centering\arraybackslash}p{0.12\textwidth}|Y|}
+  \hline
+  \textbf{No.} & \textbf{Kriteria} & \textbf{Bobot} & \textbf{Dasar Penetapan} \\ \hline
+  1 & [...] & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+% ===== AKHIR BARU =====

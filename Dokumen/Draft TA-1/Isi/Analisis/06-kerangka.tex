@@ -1,0 +1,33 @@
+% ---------------------------------------------------------------------
+% 3.x KERANGKA BERPIKIR
+% Asal   : proposal Subbab 3.8
+% PJ     : Bersama
+% REVISI 1 Des 2026: kotak celah mengikuti rumusan masalah usulan dosen
+% (25 Nov) dan Bab I; celah "satu artefak penghimpunan--keputusan" dilepas
+% seperti di Bab I; landasan RQ3 dan RQ2 mengikuti ukuran utama terbaru;
+% luaran mengikuti tiga kontribusi; rujukan Lotfipoor (bukan RAG) diganti.
+% ---------------------------------------------------------------------
+\section{Kerangka Berpikir}
+\label{sec:kerangka}
+
+Hasil analisis pada subbab sebelumnya dirangkum dalam kerangka berpikir pada Gambar~\ref{fig:kerangka}, yang menghubungkan persoalan, celah penelitian, landasan teori, artefak yang diusulkan, evaluasi, dan luaran penelitian.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm]
+  \node (p) [boxw] {\textbf{Persoalan:} pendataan UMKM terbatas (indikator usaha mikro dan kecil 0,49\% dari target 1,80\%); pendataan berjenjang tanpa pemutakhiran berkala; jenis usaha berupa teks bebas; lima personel teknis; sumber daya pembinaan terbatas};
+  \node (g) [boxw, below=of p] {\textbf{Celah penelitian:} RAG ke KBLI 2025 baru dievaluasi pada data pelanggan korporat dengan satu penilai dan tanpa pembanding \cite{agustinus2026kbli}; akurasi \textit{retrieval-grounded} LLM untuk deskripsi usaha UMKM berbahasa Indonesia belum dievaluasi terhadap \textit{gold standard} dua anotator dengan kappa, belum dibandingkan dengan pencocokan leksikal dan LLM tanpa penelusuran referensi, dan belum dirinci menurut panjang teks dan istilah lokal; perbedaan akurasi atribut, tingkat duplikasi, waktu penyelesaian entri, dan jumlah kesalahan entri antara pendataan berbasis lembar kerja dan sistem terintegrasi belum diukur};
+  \node (t2) [box, minimum height=1.5cm, below=0.6cm of g] {LLM dan RAG \cite{lewis2020rag,gao2023ragsurvey}; KBLI 2025 \cite{bps2025perban7}; kappa \cite{rainio2024evaluation}};
+  \node (t1) [box, minimum height=1.5cm, left=0.4cm of t2] {DSR \cite{hevner2004design,peffers2007dsrm}; kualitas data \cite{iso25012,govuk2021dqdimensions}};
+  \node (t3) [box, minimum height=1.5cm, right=0.4cm of t2] {Kinerja tugas; SUS dan NASA-TLX sebagai data pendukung \cite{brooke1996sus,hernandez2022nasatlx}};
+  \node (a) [boxw, below=0.6cm of t2] {\textbf{Artefak:} pendataan partisipatif desa dengan validasi saat entri + standardisasi KBLI 2025 berbasis \textit{retrieval-grounded} LLM dengan verifikasi staf dinas + \textit{dashboard} rekapitulasi dan pemeringkatan sederhana};
+  \node (e) [boxw, below=of a] {\textbf{Evaluasi:} eksperimen klasifikasi terhadap pencocokan leksikal dan LLM tanpa \textit{retrieval} pada \textit{gold standard} dua anotator (RQ1); akurasi atribut dan tingkat duplikasi sebelum--sesudah (RQ2); evaluasi \textit{within-subject} waktu penyelesaian dan jumlah kesalahan entri (RQ3)};
+  \node (l) [boxw, below=of e] {\textbf{Luaran:} bukti empiris perbandingan akurasi standardisasi; bukti empiris perbedaan kualitas data dan kinerja entri; \textit{gold standard} KBLI 2025 dua anotator beserta pedoman anotasi dan nilai kappa; \textit{prototype} sistem; laporan Tugas Akhir; dan manuskrip JCIS};
+  \draw[arrow] (p) -- (g);
+  \draw[arrow] (g) -- (t1); \draw[arrow] (g) -- (t2); \draw[arrow] (g) -- (t3);
+  \draw[arrow] (t1) -- (a); \draw[arrow] (t2) -- (a); \draw[arrow] (t3) -- (a);
+  \draw[arrow] (a) -- (e); \draw[arrow] (e) -- (l);
+  \end{tikzpicture}
+  \caption{Kerangka Berpikir Penelitian}
+  \label{fig:kerangka}
+\end{figure}

@@ -1,0 +1,129 @@
+% =====================================================================
+% Isi/Pendahuluan.tex  --  BAB I PENDAHULUAN
+% REVISI 1 Des 2026 (malam): RQ1--3 dan T1--3 memakai teks pembimbing 24 Nov;
+% variabel RQ2 dan RQ3 diselaraskan (akurasi atribut, tingkat duplikasi,
+% efisiensi entri). Disetujui Alya 1 Des.
+% =====================================================================
+
+\chapter{PENDAHULUAN}
+\label{bab:pendahuluan}
+\label{chap:pendahuluan}
+
+Bab ini menguraikan latar belakang, pertanyaan penelitian, tujuan, ruang lingkup, kontribusi penelitian, serta sistematika penyajian dokumen.
+
+% ---------------------------------------------------------------------
+\section{Latar Belakang}
+\label{sec:latar-belakang}
+
+Pendataan merupakan dasar penyusunan program pembinaan usaha mikro, kecil, dan menengah (UMKM) oleh pemerintah daerah. Peraturan Pemerintah Nomor 7 Tahun 2021 menjadikan pendataan UMKM dasar pengembangan (Pasal 91) dan mewajibkan Pemerintah Daerah menyampaikan data sesuai standar data dan kaidah interoperabilitas (Pasal 55 dan 56) \cite{pp7tahun2021}.
+
+Kesenjangan antara kebutuhan dan ketersediaan data tersebut tampak pada Laporan Kinerja Instansi Pemerintah (LKjIP) Dinas Koperasi, Usaha Kecil dan Menengah, Perdagangan dan Perindustrian (DKUKMPP) Kabupaten Toba tahun 2025: persentase koperasi dan UMKM yang dibina dan difasilitasi hanya 0,65\% dari target 4,99\% (0 dari 76 koperasi dan 65 dari 10.032 UMKM terdata) \cite[hlm.~50]{lkjip2025toba}. Indikator usaha mikro dan kecil juga hanya terealisasi 0,49\% dari target 1,80\% karena terbatasnya anggaran pendataan dan petugas lapangan, sehingga data yang diterima dinas hanya berasal dari pelaku usaha yang datang ke kantor \cite[hlm.~107]{lkjip2025toba}.
+
+Wawancara dengan Kepala Dinas dan staf Bidang Koperasi dan UMKM pada 23 Oktober 2026 memperinci persoalan tersebut (\lampkadis{} dan \lampstaf). Data dikirim berjenjang dalam berkas Excel, hasil pendataan tidak lengkap, pemutakhiran tiga bulanan tidak terlaksana, dan hanya lima tenaga teknis yang juga memverifikasi Koperasi Desa Merah Putih. Staf membutuhkan tautan pendataan yang dapat diisi langsung oleh desa (\lampstaf).
+
+Berkas data UMKM tahun 2026 memuat 10.053 \textit{record} dengan sebelas kolom (Tabel~\ref{tab:dataset}), tanpa kode Klasifikasi Baku Lapangan Usaha Indonesia (KBLI) maupun tanggal verifikasi. Profil awal berkas ini memperlihatkan dua kelompok masalah. Pertama, kolom ``Jenis Usaha'' merupakan satu-satunya penanda bidang usaha dan diisi sebagai teks bebas pada 10.036 \textit{record}. Terdapat 2.847 isian berbeda setelah huruf diseragamkan; 73,0\% di antaranya hanya muncul sekali dan sekitar 77\% isian terdiri atas dua kata atau kurang (rata-rata 2,1 kata). Usaha yang tampaknya sejenis ditulis berbeda, misalnya ``warung kelontong'' (403 \textit{record}) dan ``kelontong'' (377 \textit{record}), sedangkan ``kuliner'' (344 \textit{record}) tidak menunjukkan apakah usaha tersebut menyediakan atau mengolah makanan. Kedua, kolom dasar rekapitulasi dan pemeriksaan tidak baku: 18 penulisan untuk 16 kecamatan, sekitar 1.300 penulisan berbeda pada kolom desa, nilai modal berformat campuran pada 14,4\% isian terisi, dan 378 \textit{record} yang mengulang nama \textit{record} lain sebagai kemungkinan entri ganda. Tanpa tanggal verifikasi, kemutakhiran data juga tidak dapat dinilai.
+
+Penelitian ini menawarkan \textit{prototype} pendataan berbasis web yang diisi langsung oleh operator desa, sesuai kebutuhan yang disampaikan staf dinas. Setiap masalah pada berkas dijawab oleh fungsi tertentu pada \textit{prototype} dan diuji oleh pertanyaan penelitian tertentu (Tabel~\ref{tab:masalah-fungsi}). Kecukupan aturan kata kunci sederhana untuk memetakan jenis usaha dikaji lebih dulu pada fase analisis dan \textit{benchmarking} \textit{large language model} (LLM) (Subbab~\ref{sec:benchmark}), sehingga kebutuhan akan LLM tidak dianggap terbukti sejak awal.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Masalah pada Berkas Data UMKM 2026, Fungsi \textit{Prototype}, dan Pertanyaan Penelitian}
+  \label{tab:masalah-fungsi}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\centering\arraybackslash}p{0.09\textwidth}|}
+  \hline
+  \textbf{No.} & \textbf{Masalah pada berkas} & \textbf{Fungsi \textit{prototype}} & \textbf{RQ} \\ \hline
+  1 & Jenis usaha berupa teks bebas: 2.847 isian berbeda, 73,0\% hanya muncul sekali & Pemetaan ke KBLI 2025 oleh \textit{retrieval-grounded} LLM; pilihan dibatasi pada kandidat dari kamus KBLI; keluaran yang ditandai masuk antrean verifikasi staf dinas & RQ1, RQ2 \\ \hline
+  2 & Desa dan kecamatan tidak baku: 18 penulisan untuk 16 kecamatan & Pilihan kode wilayah berjenjang dan validasi pasangan desa--kecamatan & RQ2 \\ \hline
+  3 & 378 \textit{record} mengulang nama pengusaha \textit{record} lain & Peringatan entri ganda saat pengisian dengan NIK sebagai pengenal utama & RQ2 \\ \hline
+  4 & Nilai modal berformat campuran pada 14,4\% isian terisi & Validasi dan normalisasi format ke rupiah penuh & RQ2 \\ \hline
+  5 & Tanggal verifikasi tidak tersedia & Pencatatan tanggal verifikasi pada setiap \textit{record} & RQ2 \\ \hline
+  \end{tabularx}
+\end{table}
+
+Agar dinas dapat merekap jenis usaha, isian seperti \textit{jualan mi gomak} (contoh ilustratif) perlu dipetakan ke KBLI 2025, yang menggantikan KBLI 2020 berdasarkan Peraturan Badan Pusat Statistik Nomor 7 Tahun 2025 \cite{bps2025perban7}; pemetaan manual atas ribuan entri berpotensi membebani lima tenaga teknis dinas (\lampstaf). Pada pengodean KBLI 2020 lima digit, Amnur dkk.\ \cite{amnur2025kbli} melaporkan \textit{F1-score} 92,99\% pada data sintetis, tetapi akurasi pilihan pertama hanya 32,93\% pada 6.231 deskripsi usaha riil; perubahan struktur KBLI juga menuntut evaluasi dengan taksonomi 2025 \cite{bps2025kblisiaran}.
+
+LLM dapat mengklasifikasikan teks tanpa pelatihan khusus, tetapi kinerjanya bergantung pada tugas dan data \cite{gilardi2023chatgpt,ziems2024css}. Lotfipoor dkk.\ \cite{lotfipoor2026llm} memakai GPT-4 untuk menetapkan sektor industri dari testimoni bisnis berbahasa Inggris, dengan pengodean manusia pada sampel kecil. \textit{Retrieval-augmented generation} mengurangi risiko keluaran yang tidak sesuai dengan sumber acuan \cite{ji2023hallucination} dengan memakai hasil penelusuran sumber eksternal \cite{gao2023ragsurvey,oche2025rag}, dalam penelitian ini kamus KBLI 2025.
+
+Dari uraian tersebut terdapat celah pengetahuan. Agustinus dkk.\ \cite{agustinus2026kbli} mengevaluasi RAG hibrida untuk memetakan 235 pelanggan korporasi ke KBLI 2025, dengan akurasi 49/50 terhadap label satu ahli dan tanpa kondisi pembanding. Pada artikel yang ditinjau (Subbab~\ref{sec:terkait}) \cite{amnur2025kbli,dumbacher2025beacon,achananuparp2025occupation,lotfipoor2026llm,agustinus2026kbli}, akurasi \textit{retrieval-grounded} LLM untuk deskripsi usaha UMKM berbahasa Indonesia belum dievaluasi terhadap \textit{gold standard} dua anotator dengan ukuran kesepakatan antar-anotator, belum dibandingkan dengan pencocokan leksikal dan LLM tanpa penelusuran referensi, dan belum dirinci menurut panjang teks dan keberadaan istilah lokal. Selain itu, perbedaan akurasi atribut, tingkat duplikasi, waktu penyelesaian entri, dan jumlah kesalahan entri antara pendataan berbasis lembar kerja dan pendataan melalui sistem yang mengintegrasikan validasi saat entri dan standardisasi berbasis \textit{retrieval-grounded} LLM belum diukur.
+
+Menurut kerangka kontribusi \textit{design science research} (DSR) dari Gregor dan Hevner \cite{gregor2013positioning}, penelitian ini berada pada kuadran peningkatan (\textit{improvement}) karena persoalannya telah dikenal, tetapi solusinya belum dievaluasi pada konteks ini. \textit{Prototype} menjadi intervensi sekaligus instrumen penelitian.
+
+% ---------------------------------------------------------------------
+\section{Pertanyaan Penelitian}
+\label{sec:pertanyaan-penelitian}
+
+Berdasarkan celah penelitian pada Subbab~\ref{sec:latar-belakang}, pertanyaan penelitian dirumuskan sebagai berikut.
+
+\begin{enumerate}[label=\textbf{RQ\arabic*}:, leftmargin=*]
+  \item Seberapa akurat \textit{retrieval-grounded} LLM memetakan deskripsi usaha UMKM ke KBLI 2025 dibandingkan dengan pencocokan leksikal dan LLM tanpa penelusuran referensi?
+  \item Bagaimana perbedaan akurasi atribut dan tingkat duplikasi data UMKM antara pendataan menggunakan \textit{prototype} dan pendataan berbasis lembar kerja?
+  \item Bagaimana perbedaan efisiensi entri data UMKM berdasarkan waktu penyelesaian dan jumlah kesalahan entri antara penggunaan \textit{prototype} dan pendataan berbasis lembar kerja?
+\end{enumerate}
+
+Pada RQ2 dan RQ3, \textit{prototype} adalah aplikasi web pendataan UMKM yang dibangun tim dan mengintegrasikan validasi saat entri, daftar pilihan wilayah berjenjang, peringatan duplikasi, dan standardisasi KBLI 2025 berbasis \textit{retrieval-grounded} LLM (Subbab~\ref{sec:artefak}), sedangkan pendataan berbasis lembar kerja adalah proses Excel berjenjang dari desa ke kecamatan hingga dinas yang berjalan saat ini. Akurasi pada RQ1 adalah akurasi pemetaan KBLI terhadap \textit{gold standard}, sedangkan akurasi atribut pada RQ2 adalah kesesuaian lima atribut wajib dengan hasil verifikasi silang (Subbab~\ref{sec:evalkualitas}). Tingkat duplikasi adalah proporsi \textit{record} yang merupakan duplikat dari \textit{record} lain untuk unit usaha yang sama (Persamaan~\eqref{eq:uniqueness}), sedangkan efisiensi entri diukur melalui waktu penyelesaian dan jumlah kesalahan entri pada tugas terkontrol (Subbab~\ref{sec:evalpengguna}).
+
+% ---------------------------------------------------------------------
+\section{Tujuan Penelitian}
+\label{sec:tujuan}
+
+Tujuan penelitian berkorespondensi satu-satu dengan pertanyaan penelitian dan dinyatakan sebagai hasil akhir yang diharapkan.
+
+\begin{enumerate}[label=\textbf{T\arabic*}:, leftmargin=*]
+  \item Tingkat akurasi \textit{retrieval-grounded} LLM dalam memetakan deskripsi usaha UMKM ke KBLI 2025 dibandingkan dengan pencocokan leksikal dan LLM tanpa penelusuran referensi berdasarkan \textit{gold standard} anotasi manusia (menjawab RQ1).
+  \item Perbedaan akurasi atribut dan tingkat duplikasi data UMKM antara pendataan menggunakan \textit{prototype} dan pendataan berbasis lembar kerja (menjawab RQ2).
+  \item Perbedaan efisiensi entri data UMKM berdasarkan waktu penyelesaian dan jumlah kesalahan entri antara penggunaan \textit{prototype} dan pendataan berbasis lembar kerja (menjawab RQ3).
+\end{enumerate}
+
+Ukuran pendukung dilaporkan secara deskriptif dan tidak menjadi dasar jawaban RQ, yaitu tingkat halusinasi, keterulangan keluaran, dan \textit{Recall@k} (RQ1); kelengkapan, konsistensi, kemutakhiran, dan validitas yang mengacu pada ISO/IEC 25012 \cite{iso25012} dan Government Data Quality Hub \cite{govuk2021dqdimensions} (RQ2); serta beban kerja (\textit{raw} NASA-TLX) dan \textit{usability} (\textit{System Usability Scale}) (RQ3).
+
+% ---------------------------------------------------------------------
+\section{Ruang Lingkup}
+\label{sec:ruang-lingkup}
+
+Ruang lingkup penelitian ditetapkan berdasarkan fenomena yang dikaji, unit analisis, variabel, data, dan batas generalisasi, sebagai berikut.
+
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+  \item \textbf{Fenomena yang dikaji.} Penelitian ini mengevaluasi secara empiris \textit{prototype} sistem informasi berbasis komputer yang memuat komponen \textit{retrieval-grounded} LLM untuk standardisasi data administratif, yaitu efektivitas komponen tersebut serta dampak penggunaan \textit{prototype} terhadap kualitas data dan kinerja tugas pengguna sektor publik. Penelitian tidak bertujuan menghasilkan sistem informasi operasional yang lengkap bagi instansi. Judul menempatkan \textit{retrieval-grounded} LLM sebagai subjek karena komponen ini merupakan inti \textit{prototype} dan dasar ketiga RQ: RQ1 menguji akurasi komponen tersebut, RQ2 mengukur kualitas data yang dihasilkan \textit{prototype} yang memuat komponen tersebut, dan RQ3 mengukur kinerja operator yang memakai \textit{prototype} itu.
+  \item \textbf{Unit analisis.} Unit analisis RQ1 dan RQ2 adalah \textit{record} data UMKM; unit analisis RQ3 adalah pengguna, yaitu operator desa pada desa percontohan sebagai analisis utama (enam sampai delapan orang) dan dua orang staf teknis Bidang Koperasi dan UMKM yang dilaporkan secara deskriptif. Pelaku UMKM merupakan subjek data, bukan pengguna sistem.
+  \item \textbf{Variabel.} Variabel bebas meliputi kondisi standardisasi (\textit{baseline} leksikal, LLM tanpa \textit{retrieval}, LLM dengan daftar golongan pokok di dalam konteks tanpa \textit{retrieval} sebagai kondisi opsional, \textit{retrieval-grounded} LLM, \textit{retrieval-grounded} LLM dengan glosarium istilah lokal, dan \textit{retrieval-grounded} LLM dengan contoh \textit{few-shot}), jenis model, serta proses pendataan (lembar kerja dan \textit{prototype}). Variabel terikat utama adalah akurasi \textit{top-1} pada tingkat golongan pokok KBLI 2025 (RQ1), akurasi atribut dan tingkat duplikasi (RQ2), serta efisiensi entri, yaitu waktu penyelesaian dan jumlah kesalahan entri (RQ3). Variabel terikat pendukung yang dilaporkan secara deskriptif meliputi tingkat halusinasi, keterulangan keluaran, dan \textit{Recall@k} (RQ1); kelengkapan, konsistensi, kemutakhiran, dan validitas (RQ2); serta beban kerja dan \textit{usability} (RQ3).
+  \item \textbf{Data dan taksonomi.} Data penelitian terdiri atas enam kelompok berikut. Berkas pendataan UMKM sebelumnya tidak digunakan sebagai data penelitian. Rincian atribut dan tipe data disajikan pada Tabel~\ref{tab:dataset}.
+    \begin{enumerate}[label=(\alph*), leftmargin=*, nosep]
+      \item Data UMKM kiriman desa tahun 2026 dalam format lembar kerja dinas, yaitu daftar UMKM dengan atribut nama pengusaha, NIK, alamat, desa, kecamatan, jenis usaha, NIB, jumlah modal usaha, nomor telepon, dan keterangan. Hasil penjualan tahunan (omzet) tidak termasuk dalam format ini.
+      \item Data uji coba lapangan yang dihimpun melalui formulir \textit{prototype}, yang menambahkan nama usaha, deskripsi produk, lama usaha, kisaran hasil penjualan, status legalitas (NIB, P-IRT, sertifikat halal), saluran pemasaran, riwayat pembinaan, status operasional, dan tanggal verifikasi.
+      \item Data berlabel KBLI sebanyak 500 \textit{record} yang diambil dari data pada butir (a), yaitu 400 \textit{record} uji yang menjadi \textit{gold standard} evaluasi dan seluruhnya dikodekan secara independen oleh dua anotator, serta 100 \textit{record} pengembangan yang dikodekan oleh satu anotator dan hanya dipakai untuk perancangan.
+      \item Data referensi, yaitu kamus KBLI 2025, referensi wilayah (desa dan kecamatan), dan kriteria skala usaha menurut PP Nomor 7 Tahun 2021.
+      \item Data evaluasi efisiensi entri, yaitu waktu penyelesaian entri, jumlah kesalahan entri, skor RTLX dan SUS, serta transkrip wawancara pascatugas dari enam sampai delapan operator desa dan dua staf dinas; instrumen dan cara pengambilannya dirinci pada Tabel~\ref{tab:matriks-rq3}.
+      \item Dokumen dan wawancara pendukung, yaitu LKjIP, Renstra, dan transkrip wawancara dengan staf (\lampstaf) dan Kepala Dinas (\lampkadis).
+    \end{enumerate}
+    Data koperasi berada di luar cakupan.
+  \item \textbf{Status artefak.} \textit{Prototype} dibangun sebatas fungsi yang diperlukan untuk mengukur variabel penelitian, ditambah rekapitulasi data dan pemeringkatan sasaran pembinaan berbobot sederhana sebagai fitur pendukung keputusan yang tidak diuji. Segmentasi \textit{K-Prototypes}, pembobotan \textit{Analytic Hierarchy Process}, dan penilaian pemeringkatan oleh ahli tidak termasuk cakupan. Penerapan produksi, integrasi dengan sistem instansi lain seperti OSS atau aplikasi pendataan provinsi, manajemen pengguna yang lengkap, serta pemeliharaan sistem setelah penelitian berada di luar cakupan. Kebutuhan perangkat keras lokal (GPU atau server) bagi dinas untuk menjalankan model \textit{open-weight} setelah penelitian tidak dirancang dalam penelitian ini dan menjadi keterbatasan; kebutuhan memori dan kapasitas pemrosesan model dicatat pada fase analisis dan \textit{benchmarking} LLM (Subbab~\ref{sec:benchmark}) sebagai masukan bagi dinas.
+  \item \textbf{Model dan metode.} LLM digunakan tanpa pelatihan ulang (\textit{fine-tuning}). Model dipilih melalui fase analisis dan \textit{benchmarking} LLM pada data pengembangan dengan mempertimbangkan akurasi, biaya, dan latensi (Subbab~\ref{sec:benchmark}). Eksperimen membandingkan satu model \textit{proprietary} yang diakses melalui \textit{application programming interface} (API) dan satu model \textit{open-weight} yang dapat dijalankan secara lokal; model \textit{open-weight} menjadi model utama pada RQ1, sedangkan model \textit{proprietary} dilaporkan sebagai replikasi. Bahasa pemrosesan adalah Bahasa Indonesia dengan glosarium istilah lokal Batak Toba. Uji coba lapangan dilaksanakan selama tiga minggu pada tiga sampai empat desa percontohan yang dipilih bersama dinas, dengan satu sampai dua operator pada setiap desa.
+  \item \textbf{Batas generalisasi.} Hasil eksperimen RQ1 berlaku untuk data administratif UMKM berbahasa Indonesia dengan taksonomi KBLI 2025. Hasil RQ2 dan RQ3 diperoleh dari studi kasus dengan jumlah partisipan terbatas sehingga tidak digeneralisasi secara statistik ke seluruh pemerintah daerah; hasil RQ3 bersifat eksploratif karena hanya melibatkan enam sampai delapan operator desa (Subbab~\ref{sec:evalpengguna}).
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Kontribusi Penelitian}
+\label{sec:kontribusi}
+
+Penelitian ini diharapkan memberikan kontribusi sebagai berikut.
+
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+  \item Bukti empiris perbandingan terkontrol akurasi \textit{retrieval-grounded} LLM, pencocokan leksikal, dan LLM tanpa penelusuran referensi dalam memetakan deskripsi usaha UMKM berbahasa Indonesia ke KBLI 2025, termasuk menurut panjang teks dan keberadaan istilah lokal.
+  \item Bukti empiris perbedaan akurasi atribut, tingkat duplikasi, waktu penyelesaian entri, dan jumlah kesalahan entri antara pendataan berbasis lembar kerja dan pendataan melalui sistem terintegrasi.
+  \item \textit{Gold standard} KBLI 2025 beranotasi dua anotator beserta pedoman anotasi dan nilai kappa.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Sistematika Penyajian}
+\label{sec:sistematika}
+
+Laporan tugas akhir ini terdiri dari empat bab sebagai berikut. Bab Implementasi, Hasil dan Pembahasan, serta Kesimpulan dan Saran disusun pada tahap pelaksanaan penelitian (Tugas Akhir II).
+
+\begin{enumerate}[label=\textbf{Bab \Roman*}., leftmargin=*]
+  \item \textbf{Pendahuluan.} Bab ini berisi latar belakang, pertanyaan penelitian, tujuan, ruang lingkup, kontribusi, dan sistematika penyajian dokumen tugas akhir.
+  \item \textbf{Landasan Teori.} Bab ini berisi teori yang mendukung pengerjaan penelitian serta rangkuman penelitian terdahulu yang relevan dengan topik penelitian.
+  \item \textbf{Analisis.} Bab ini berisi analisis lingkungan penelitian, data penelitian, dekomposisi persoalan, kebutuhan artefak, pemilihan pendekatan, dan kerangka berpikir.
+  \item \textbf{Desain.} Bab ini berisi pendekatan dan tahapan penelitian, rancangan artefak, rancangan eksperimen serta evaluasi, validitas penelitian, pembagian peran, etika, alat dan bahan, pengelolaan risiko, luaran, dan jadwal penelitian.
+  % TA-II: tambahkan Bab V Implementasi, Bab VI Hasil dan Pembahasan,
+  % Bab VII Kesimpulan dan Saran.
+\end{enumerate}

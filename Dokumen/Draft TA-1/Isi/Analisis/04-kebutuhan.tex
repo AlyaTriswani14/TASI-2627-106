@@ -1,0 +1,82 @@
+% ---------------------------------------------------------------------
+% 3.x ANALISIS KEBUTUHAN ARTEFAK
+% Asal   : proposal Subbab 3.6 (Kebutuhan Awal Artefak)
+% PJ     : M1
+% BARU: hasil validasi kebutuhan bersama staf dinas (lokakarya).
+% Judul diubah dari 'Kebutuhan Awal Artefak'. Perbarui status tiap KF/KNF.
+% REVISI 1 Des 2026:
+%  - kolom Dasar ditambahkan agar setiap KF/KNF dapat ditelusuri ke Tabel temuan
+%    (no. 1--13) dan Tabel dekomposisi (SP1--SP5, penomoran revisi 1 Des);
+%  - KF-05: kandidat kode dan uraian KBLI ditampilkan; saran bukan penetapan
+%    KBLI resmi (temuan no. 11, wawancara DPMPTSP);
+%  - KF-06: penurunan klaster sektor dari kode KBLI (temuan no. 10, Tabel
+%    atribut sistem) yang sebelumnya tidak punya KF;
+%  - KNF-03: penyimpanan isian sementara (implikasi temuan no. 7);
+%  - kerangka tabel hasil validasi kebutuhan.
+% ---------------------------------------------------------------------
+\section{Analisis Kebutuhan Artefak}
+\label{sec:kebutuhan}
+
+Berdasarkan Tabel~\ref{tab:temuan} dan Tabel~\ref{tab:dekomposisi}, kebutuhan fungsional (KF) dan nonfungsional (KNF) awal artefak dirumuskan pada Tabel~\ref{tab:kebutuhan}. Kolom Dasar menunjukkan nomor temuan pada Tabel~\ref{tab:temuan} dan kode sub-persoalan pada Tabel~\ref{tab:dekomposisi} yang melandasi setiap kebutuhan. Kebutuhan ini divalidasi bersama dinas, dan hasilnya disajikan pada Subbab~\ref{subsec:validasi-kebutuhan}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.07\textwidth}|L{0.50\textwidth}|L{0.13\textwidth}|L{0.17\textwidth}|}
+\caption{Kebutuhan Fungsional dan Nonfungsional Awal}
+\label{tab:kebutuhan}\\
+\hline
+\textbf{Kode} & \textbf{Kebutuhan} & \textbf{Dasar} & \textbf{Pengguna} \\ \hline
+\endfirsthead
+\hline
+\textbf{Kode} & \textbf{Kebutuhan} & \textbf{Dasar} & \textbf{Pengguna} \\ \hline
+\endhead
+KF-01 & Sistem menyediakan formulir terpandu untuk menambah, memperbarui, dan menandai status operasional UMKM per desa, serta mencatat tanggal verifikasi setiap pembaruan & Temuan 1, 2, 13; SP1, SP3 & Operator desa \\ \hline
+KF-02 & Sistem memvalidasi format isian (NIB, modal, wilayah) dan memberikan peringatan entri ganda pada saat pengisian & Temuan 3; SP3, SP4 & Operator desa \\ \hline
+KF-03 & Sistem mengimpor data lembar kerja kiriman desa ke dalam basis data dengan pemetaan atribut & Temuan 2; SP4 & Staf dinas \\ \hline
+KF-04 & Sistem menstandardisasi deskripsi jenis usaha ke kode KBLI 2025 beserta skor konsistensi dan alasan singkat & Temuan 3, 4; SP2 & Sistem \\ \hline
+KF-05 & Sistem menyediakan antrean verifikasi untuk keluaran standardisasi yang berskor konsistensi rendah atau yang ditandai perlu verifikasi, dengan menampilkan kandidat kode beserta uraian KBLI 2025 dan alasan singkat; kode yang diusulkan sistem berstatus saran dan bukan penetapan KBLI resmi pada OSS & Temuan 4, 11; SP2 & Staf dinas \\ \hline
+KF-06 & Sistem mengklasifikasikan skala usaha berdasarkan kriteria PP Nomor 7 Tahun 2021 dan menurunkan klaster sektor pembinaan dari kode KBLI melalui tabel padanan yang disusun bersama dinas (Tabel~\ref{tab:atribut-sistem}) & Temuan 10; SP5 & Sistem \\ \hline
+KF-07 & Sistem menampilkan rekapitulasi per kecamatan, desa, klaster sektor, KBLI, dan skala usaha serta status pengiriman data per desa & Temuan 2, 3; SP1, SP5 & Staf dinas, pimpinan \\ \hline
+KF-08 & Sistem menampilkan pemeringkatan kandidat penerima pembinaan dengan SAW berdasarkan bobot kriteria yang ditetapkan dinas dan batasan kuota per kecamatan (fitur pendukung keputusan yang tidak diuji) & Temuan 5, 10; SP5 & Staf dinas, pimpinan \\ \hline
+KF-09 & Sistem mengekspor data dan rekapitulasi dalam format baku untuk keperluan pelaporan dan permintaan instansi lain & Temuan 3, 9 & Staf dinas \\ \hline
+KNF-01 & Kontrol akses berbasis peran; operator desa hanya mengakses data desanya & Temuan 6 & Seluruh pengguna \\ \hline
+KNF-02 & Atribut data pribadi dipisahkan sebelum pemrosesan LLM dan tidak dikirim ke layanan LLM eksternal; pola nama orang dan nomor telepon pada teks bebas disamarkan sebelum dikirim; pemrosesan mematuhi UU Pelindungan Data Pribadi \cite{uupdp2022} & Subbab~\ref{sec:etika} & Sistem \\ \hline
+KNF-03 & Antarmuka dapat digunakan pada perangkat seluler dan jaringan berkecepatan rendah, serta menyimpan isian sementara agar isian tidak hilang ketika koneksi terputus & Temuan 7 & Operator desa \\ \hline
+KNF-04 & Seluruh perubahan data dan keputusan verifikasi tercatat dalam \textit{audit trail} & KF-01, KF-05 & Staf dinas \\ \hline
+KNF-05 & Versi model, \textit{prompt}, dan kamus KBLI terdokumentasi untuk keterulangan eksperimen & Subbab~\ref{sec:eksperimen} & Peneliti \\ \hline
+KNF-06 & Latensi dan jumlah \textit{token} setiap pemanggilan LLM dicatat pada \textit{log} sebagai dasar pengukuran fase analisis dan \textit{benchmarking} (Subbab~\ref{sec:benchmark}) & Subbab~\ref{sec:benchmark} & Peneliti \\ \hline
+KNF-07 & Layanan inferensi LLM dan aplikasi melayani sejumlah pengguna bersamaan tanpa latensi persentil ke-95 melampaui ambang; target jumlah pengguna bersamaan ditetapkan bersama dinas, dan layanan inferensi diuji beban pada 10 dan 20 permintaan bersamaan (Subbab~\ref{sec:benchmark}). Apabila latensi melampaui ambang, pemanggilan LLM dijalankan melalui antrean agar operator tidak menunggu saat menyimpan data, dan antrean ditambahkan pada Gambar~\ref{fig:arsitektur} & Subbab~\ref{sec:benchmark} & Operator desa, staf dinas \\ \hline
+\end{longtable}
+}
+
+% ===== BARU =====
+\subsection{Hasil Validasi Kebutuhan}
+\label{subsec:validasi-kebutuhan}
+% Catat tanggal, peserta (jabatan), kebutuhan yang diubah/ditambah/dihapus,
+% dan alasannya. Perbarui Tabel~\ref{tab:kebutuhan} bila ada perubahan.
+% Hal yang perlu dibawa ke lokakarya:
+%  (1) bobot kriteria dan kuota per kecamatan untuk KF-08;
+%  (2) tabel padanan KBLI ke klaster sektor untuk KF-06;
+%  (3) target jumlah pengguna bersamaan dan ambang latensi untuk KNF-07;
+%  (4) perlakuan usaha dengan lebih dari satu kegiatan pada KF-04
+%      (temuan no. 12; menunggu keputusan tim/pembimbing).
+\TODO{Uraian hasil validasi kebutuhan bersama dinas: tanggal, peserta (jabatan), dan ringkasan perubahan.}
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.07\textwidth}|L{0.14\textwidth}|L{0.36\textwidth}|L{0.30\textwidth}|}
+\caption{Hasil Validasi Kebutuhan Bersama Dinas}
+\label{tab:validasi-kebutuhan}\\
+\hline
+\textbf{Kode} & \textbf{Status} & \textbf{Perubahan} & \textbf{Alasan} \\ \hline
+\endfirsthead
+\hline
+\textbf{Kode} & \textbf{Status} & \textbf{Perubahan} & \textbf{Alasan} \\ \hline
+\endhead
+[...] & [Tetap/Diubah/ Ditambah/Dihapus] & [...] & [...] \\ \hline
+[...] & [...] & [...] & [...] \\ \hline
+\end{longtable}
+}
+% ===== AKHIR BARU =====

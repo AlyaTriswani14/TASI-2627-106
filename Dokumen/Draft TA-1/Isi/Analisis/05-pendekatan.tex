@@ -1,0 +1,75 @@
+% ---------------------------------------------------------------------
+% 3.x PEMILIHAN PENDEKATAN
+% Asal   : proposal Subbab 3.7 (teks proposal dipertahankan apa adanya)
+% PJ     : M2 (+M3)
+% BARU: hasil (atau status) uji kecukupan aturan kata kunci pada 100 record
+% pengembangan. Prosedur tetap di Subbab~\ref{sec:benchmark} (Bab IV).
+% Rumusan: 'tidak dapat dibedakan' (bukan non-inferiority).
+% REVISI 1 Des 2026: preseden Agustinus dkk. (2026) pada alasan pemilihan
+% retrieval-grounded LLM; aturan jumlah few-shot memakai rumusan 'tidak dapat
+% dibedakan'; sumber glosarium/few-shot dibatasi pada data pengembangan
+% (arahan dosen 25 Nov poin 5b); klaim wawancara diselaraskan dengan temuan
+% no. 8; uraian prosedur uji kecukupan (sama dengan Bab IV langkah pertama).
+% ---------------------------------------------------------------------
+\section{Pemilihan Pendekatan}
+\label{sec:analisis-metode}
+
+\textbf{Pemilihan \textit{retrieval-grounded} LLM untuk standardisasi.} Pendekatan pembelajaran mesin terawasi memerlukan data latih berlabel dalam jumlah besar untuk banyak kelas KBLI dan menunjukkan penurunan kinerja yang tajam pada data riil \cite{amnur2025kbli}. LLM dapat dipakai pada tugas klasifikasi secara \textit{zero-shot} tanpa data latih berlabel dalam jumlah besar \cite{gilardi2023chatgpt,ziems2024css}, tetapi kinerjanya belum melampaui model terlatih khusus terbaik \cite{ziems2024css} dan LLM berisiko menghasilkan kode yang tidak sah apabila diminta menghasilkan kode dari ingatan parametriknya \cite{ji2023hallucination,dahl2024legal}. Pembatasan pilihan LLM pada kandidat hasil \textit{retrieval} dari kamus KBLI resmi dirancang untuk menekan risiko tersebut \cite{gao2023ragsurvey,achananuparp2025occupation}, dan rancangan serupa telah diterapkan untuk memberi kode KBLI 2025 kepada pelanggan korporat \cite{agustinus2026kbli}. Rancangan tersebut baru dievaluasi pada 50 sampel terhadap label satu penilai tanpa kondisi pembanding \cite{agustinus2026kbli}, sehingga efektivitasnya pada deskripsi usaha UMKM berbahasa Indonesia dibandingkan pencocokan leksikal dan LLM tanpa penelusuran referensi belum diketahui. Penelitian ini mengujinya secara eksperimental terhadap kedua kondisi pembanding tersebut.
+
+\textbf{Pemilihan dua jenis model.} Model \textit{proprietary} umumnya diakses melalui API sehingga pengiriman data sensitif ke pihak ketiga menjadi kendala \cite{narayan2022wrangle}, sedangkan model \textit{open-weight} dapat dijalankan pada infrastruktur lokal dan karenanya sesuai dengan keterbatasan anggaran serta persyaratan pelindungan data pemerintah daerah. Perbandingan keduanya memberikan informasi mengenai pertukaran (\textit{trade-off}) antara kinerja, biaya, dan kedaulatan data.
+
+\textbf{Kriteria pemilihan model.} Tabel~\ref{tab:benchmark} merinci ukuran yang digunakan untuk membandingkan kandidat pada fase analisis dan \textit{benchmarking} LLM (Subbab~\ref{sec:benchmark}), beserta alasan setiap faktor dipertimbangkan. Alasan tersebut bersumber dari literatur ilmiah atau dari kebutuhan rancangan penelitian ini. Spesifikasi setiap kandidat, seperti lisensi, tarif, dan panjang konteks, diambil dari dokumentasi resmi penyedia pada tanggal pengukuran. Versi setiap kandidat, hasil pengukuran, dan alasan pemilihan model utama serta model replikasi dicatat pada \textit{log} eksperimen.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|L{0.13\textwidth}|L{0.31\textwidth}|L{0.30\textwidth}|L{0.15\textwidth}|}
+\caption{Faktor Pemilihan dan Kriteria \textit{Benchmarking} LLM}
+\label{tab:benchmark}\\
+\hline
+\textbf{Kriteria} & \textbf{Cara Ukur} & \textbf{Alasan dan Sumber} & \textbf{Peran dalam Keputusan} \\ \hline
+\endfirsthead
+\hline
+\textbf{Kriteria} & \textbf{Cara Ukur} & \textbf{Alasan dan Sumber} & \textbf{Peran dalam Keputusan} \\ \hline
+\endhead
+Akurasi & Acc@1 golongan pokok pada kondisi P1 di 100 \textit{record} pengembangan, beserta interval kepercayaan 95\% & Model berbeda dalam memanfaatkan dokumen hasil \textit{retrieval} dan dalam menolak menjawab bila tidak ada dokumen yang relevan \cite{chen2024rgb}; pada \textit{pipeline} RAG yang sama, akurasi dan tingkat halusinasi berbeda antarmodel \cite{ke2025rag10llm} & Kriteria utama \\ \hline
+Kepatuhan format keluaran & Proporsi keluaran berupa JSON valid dengan kode yang terdapat pada daftar kandidat & Keluaran dibaca validator secara otomatis dan kode yang tidak terdapat dalam kandidat ditolak, sehingga keluaran yang tidak sesuai format tidak dapat diproses (Subbab~\ref{sec:artefak}) & Syarat kelayakan \\ \hline
+Biaya & Biaya per seribu \textit{record} dalam rupiah; tarif dalam dolar AS dikonversi dengan kurs referensi JISDOR Bank Indonesia pada tanggal pengukuran: untuk model \textit{proprietary}, jumlah \textit{token} masukan dan keluaran dikalikan tarif per \textit{token}; untuk model \textit{open-weight}, biaya sewa atau penyusutan GPU dan listrik per jam dibagi jumlah \textit{record} per jam, lalu dikalikan 1.000 & Pada satu studi RAG bidang kesehatan dengan 30 pertanyaan, model paling akurat juga paling mahal, sedangkan model lain yang akurasinya hampir setara jauh lebih murah \cite{escudero2026ragamr}; temuan ini tidak digeneralisasi sehingga biaya setiap kandidat diukur sendiri; anggaran dinas terbatas (Subbab~\ref{sec:latar-belakang}; \cite[hlm.~107]{lkjip2025toba}) dan batasnya ditetapkan bersama dinas sebelum pengukuran (Subbab~\ref{sec:benchmark}) & Penentu setelah akurasi; syarat kelayakan (anggaran) \\ \hline
+Latensi dan \textit{throughput} & Median dan persentil ke-95 waktu per \textit{record}, serta \textit{record} per menit, pada perangkat dan jaringan yang sama, termasuk pada 10 dan 20 permintaan bersamaan (uji beban layanan inferensi) & Latensi maksimum per \textit{record} ditetapkan bersama dinas sebelum pengukuran (Subbab~\ref{sec:benchmark}) dan dicatat pada setiap pemanggilan LLM (KNF-06) & Penentu setelah biaya; syarat kelayakan (ambang) \\ \hline
+Kendala operasional & Panjang konteks yang memuat $k$ kandidat, lisensi yang mengizinkan penggunaan penelitian, dan kesesuaian memori GPU untuk model \textit{open-weight} & Kinerja model dapat turun bila informasi relevan berada di tengah konteks yang panjang \cite{liu2024lost}, sehingga konteks dijaga pendek dengan memilih $k$ dari $\{5, 10, 20\}$ pada data pengembangan (Subbab~\ref{sec:eksperimen}); kuantisasi yang dikonfigurasi dengan baik dilaporkan hanya menurunkan akurasi sedikit \cite{kurtic2025bf16}; model lokal diperlukan untuk KNF-02 & Syarat kelayakan \\ \hline
+Kendali temperatur & Kandidat menerima pengaturan temperatur nol untuk keterulangan dan temperatur lebih dari nol untuk skor konsistensi (Subbab~\ref{sec:eksperimen}); diperiksa pada dokumentasi API dan uji coba singkat & Pengukuran keterulangan dan skor konsistensi bergantung pada pengaturan ini (Subbab~\ref{sec:eksperimen}), sedangkan ketersediaannya berbeda antar-API & Syarat kelayakan \\ \hline
+Kebijakan penggunaan data & Untuk model \textit{proprietary}: data yang dikirim melalui API tidak dipakai untuk pelatihan model dan lokasi pemrosesannya dicatat, sesuai KNF-02 dan UU Pelindungan Data Pribadi \cite{uupdp2022} & Isian teks bebas dapat memuat data pribadi, misalnya nama orang, sedangkan kebijakan penggunaan data berbeda menurut penyedia & Syarat kelayakan \\ \hline
+Kinerja berbahasa Indonesia & Hasil \textit{benchmark} berbahasa Indonesia yang dilaporkan publik \cite{cahyawijaya2024cendol} & Isian berbahasa Indonesia informal dan memuat istilah lokal, sedangkan pengetahuan LLM tentang bahasa daerah Indonesia masih terbatas \cite{koto2023indommlu} & Informasi pendukung, bukan penentu \\ \hline
+\end{longtable}
+}
+
+Untuk tahap \textit{retrieval}, dipilih model \textit{embedding} multibahasa yang mendukung bahasa Indonesia dengan \textit{Recall@k} tertinggi pada data pengembangan. Jumlah contoh \textit{few-shot} pada kondisi P2b ditetapkan pada data pengembangan dengan menguji tiga, lima, dan delapan contoh, lalu memilih jumlah terkecil yang Acc@1-nya tidak dapat dibedakan dari jumlah yang lebih besar, yaitu interval kepercayaan 95\% selisih Acc@1 berpasangan memuat nol, karena penambahan contoh memperpanjang \textit{prompt} dan menaikkan biaya. Contoh \textit{few-shot} dan glosarium istilah lokal hanya diambil dari 100 \textit{record} pengembangan; berkas pendataan UMKM sebelumnya tidak dipakai agar evaluasi pada data uji tetap independen (Subbab~\ref{sec:data}).
+
+\textbf{Pemilihan pemeringkatan SAW.} Pendekatan pendukung keputusan pembinaan UMKM yang menggabungkan klasterisasi dan AHP-TOPSIS bekerja pada data atribut yang telah tersedia tanpa membahas standardisasi data mentah \cite{khotimah2024hybrid}. Karena penelitian ini berfokus pada penghimpunan dan standardisasi data, segmentasi dan penurunan bobot dengan AHP tidak termasuk cakupan (Subbab~\ref{sec:ruang-lingkup}). Pemeringkatan dibatasi pada SAW (Persamaan~\eqref{eq:saw}) dengan bobot yang ditetapkan langsung oleh Kepala Dinas atau Kepala Bidang karena transparan dan mudah dijelaskan kepada pimpinan dinas.
+
+\textbf{Pemilihan pengguna aparatur, bukan pelaku UMKM.} Hasil wawancara menunjukkan bahwa menurut staf dinas, pelaku UMKM lebih membutuhkan pendampingan langsung daripada alat digital mandiri (\lampstaf), sedangkan keberhasilan penerapan kecerdasan buatan generatif pada UMKM bergantung pada kompetensi dan kesiapan organisasi penggunanya \cite{rajaram2024genai}. Oleh karena itu, artefak ditujukan untuk memperkuat kapasitas aparatur sebagai pendamping, sesuai prinsip augmentasi \cite{raisch2021automation}.
+
+% ===== BARU =====
+\subsection{Kecukupan Pendekatan Sederhana}
+\label{subsec:kecukupan}
+% Bila gold standard pengembangan belum selesai saat pemeriksaan kelayakan,
+% tulis status dan jadwalnya; hasil menyusul sebelum seminar.
+Uji ini memeriksa apakah pendekatan sederhana tanpa LLM sudah memadai untuk isian jenis usaha dinas, sesuai langkah pertama pada Subbab~\ref{sec:benchmark}. Aturan kata kunci disusun dari kata yang paling sering muncul pada teks jenis usaha di luar \textit{gold standard} dengan mengacu pada judul dan uraian KBLI 2025, lalu dikunci sebelum label data pengembangan dilihat. Aturan tersebut, kondisi B0, dan kondisi P1 diterapkan pada 100 \textit{record} pengembangan yang sama. Untuk setiap pendekatan dilaporkan cakupan, yaitu proporsi \textit{record} yang memperoleh kode; akurasi pada \textit{record} yang tercakup; serta Acc@1 golongan pokok beserta interval kepercayaan 95\% (Tabel~\ref{tab:kecukupan}).
+
+Aturan kata kunci dinyatakan tidak dapat dibedakan dari P1 apabila interval kepercayaan 95\% selisih Acc@1 berpasangan memuat nol. Karena hanya 100 \textit{record} yang dipakai, interval ini lebar sehingga ketidakterbedaan tidak berarti kedua pendekatan setara; selisih beserta intervalnya dilaporkan apa adanya. Apabila aturan kata kunci tidak dapat dibedakan dari P1, peran LLM ditinjau bersama pembimbing pada titik keputusan G2 (Tabel~\ref{tab:gate}), yaitu aturan kata kunci ditambahkan sebagai kondisi pembanding pada eksperimen RQ1, atau LLM hanya dipakai untuk isian yang tidak tercakup aturan.
+
+\TODO{Status atau hasil: tanggal aturan kata kunci dikunci, tanggal pengodean 100 \textit{record} pengembangan dan 50 \textit{record} kalibrasi selesai, dan nilai pada Tabel~\ref{tab:kecukupan}. Bila belum selesai, tulis jadwal penyelesaian sebelum Seminar TA-1.}
+
+\begin{table}[H]
+  \centering
+  \caption{Perbandingan Pendekatan pada Data Pengembangan}
+  \label{tab:kecukupan}
+  \begin{tabularx}{\textwidth}{|Y|*{4}{>{\centering\arraybackslash}p{0.13\textwidth}|}}
+  \hline
+  \textbf{Pendekatan} & \textbf{Cakupan} & \textbf{Akurasi (tercakup)} & \textbf{Acc@1} & \textbf{IK 95\%} \\ \hline
+  Aturan kata kunci & [...] & [...] & [...] & [...] \\ \hline
+  B0 & [...] & [...] & [...] & [...] \\ \hline
+  P1 & [...] & [...] & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+% ===== AKHIR BARU =====

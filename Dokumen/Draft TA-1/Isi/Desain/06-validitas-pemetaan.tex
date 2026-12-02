@@ -1,0 +1,43 @@
+% ---------------------------------------------------------------------
+% 4.x VALIDITAS DAN PEMETAAN PERTANYAAN PENELITIAN
+% Asal   : proposal Subbab 3.13--3.14 (teks proposal dipertahankan apa adanya)
+% PJ     : Bersama
+% ---------------------------------------------------------------------
+\section{Validitas Penelitian}
+\label{sec:validitas}
+
+Matthay dan Glymour \cite{matthay2020validity} mengelompokkan ancaman terhadap validitas menjadi empat jenis, yaitu validitas internal, konstruk, eksternal, dan kesimpulan statistik. Verdecchia dkk.\ \cite{verdecchia2023validity} menekankan perlunya mengaitkan ancaman dengan keputusan dalam rancangan studi. Untuk setiap jenis validitas tersebut, penelitian ini mengidentifikasi bagian evaluasi yang rentan dan menjelaskan bagaimana mitigasinya membatasi penafsiran hasil.
+
+\textbf{Validitas internal.} Evaluasi kualitas data (RQ2) memakai desain sebelum--sesudah pada satu kelompok, yang rentan terhadap pengaruh peristiwa di luar intervensi (\textit{history}), perubahan alamiah pada unit yang diamati (\textit{maturation}), perubahan perilaku karena merasa diamati (efek Hawthorne), dan efek kebaruan. Mitigasinya adalah memakai data kiriman desa tahun 2026 pada periode berdekatan sebagai pembanding utama; melaporkan hasil per desa; serta mencatat kejadian di luar rencana selama uji coba pada catatan lapangan dan melaporkannya bersama hasil. Efek kebaruan tidak dapat dihilangkan pada uji coba tiga minggu dan dinyatakan sebagai keterbatasan. Desain \textit{within-subject} pada RQ3 rentan terhadap efek bawaan (\textit{carryover}) meskipun urutan kondisi diseimbangkan; mitigasinya adalah jeda antarkondisi, materi tugas yang setara tetapi tidak identik, dan pelaporan pengaruh urutan sebagai analisis tambahan. Pada RQ1, kebocoran data uji dicegah melalui aturan penguncian konfigurasi (Subbab~\ref{sec:eksperimen}).
+
+\textbf{Validitas konstruk.} Konstruk RQ3 dibatasi pada efisiensi entri data, yang diukur melalui waktu penyelesaian entri dan jumlah kesalahan entri, dan tidak mencakup efisiensi proses ujung ke ujung (Subbab~\ref{sec:evalpengguna}). Akurasi pengodean KBLI diukur terhadap \textit{gold standard} yang disusun anotator tim yang bukan pengode KBLI terlatih, sehingga galat pedoman anotasi dapat terbawa ke ukuran akurasi; mitigasinya adalah pengodean independen oleh dua anotator pada seluruh 400 \textit{record} uji, pelaporan kappa, kalibrasi pedoman, dan adjudikasi dengan konsultasi kepada staf dinas untuk kasus ambigu. Kappa Cohen tidak dipakai sebagai ukuran kinerja model karena pada jumlah kelas yang banyak nilainya mendekati akurasi. Penilaian akurasi atribut pada RQ2 dilakukan oleh penilai yang tidak mengetahui kondisi asal \textit{record} (\textit{blinded}), dan \textit{record} dari kedua kondisi dinilai dalam urutan teracak.
+
+\textbf{Validitas eksternal.} Penelitian dilaksanakan pada satu kabupaten dengan tiga sampai empat desa percontohan dan satu versi taksonomi, sehingga hasilnya tidak digeneralisasi ke kabupaten lain, ke taksonomi lain, maupun ke model yang tidak diuji. Keberlakuan temuan dibatasi pada batas generalisasi yang dinyatakan pada Subbab~\ref{sec:ruang-lingkup}. Untuk memperjelas batas keberlakuan, karakteristik desa percontohan, versi model, dan konfigurasi \textit{pipeline} dilaporkan lengkap.
+
+\textbf{Validitas kesimpulan statistik.} Jumlah partisipan RQ3 kecil sehingga daya uji terbatas; mitigasinya adalah analisis daya a priori, pelaporan ukuran efek dan interval kepercayaan, serta kesiapan melaporkan RQ3 secara deskriptif apabila jumlah partisipan tidak terpenuhi. Pengujian berganda dikoreksi dengan metode Holm \cite{menyhart2021multipletesting}. Ketergantungan antar-\textit{record} dalam satu desa ditangani dengan \textit{cluster bootstrap} (Subbab~\ref{sec:evalkualitas}). Metrik sekunder dilaporkan secara deskriptif dan tidak dipakai sebagai dasar kesimpulan utama, sehingga tidak menambah risiko kesalahan jenis pertama. Akurasi total tidak memperlihatkan perbedaan kinerja antar kelas; keterbatasan ini dan pelaporan sebaran kelas pada \textit{gold standard} dijelaskan pada Subbab~\ref{sec:eksperimen}.
+
+\textbf{Peran peneliti.} Tim berperan sebagai pengembang artefak sekaligus evaluator, yang dapat memengaruhi penilaian. Mitigasinya adalah pemisahan peran di dalam tim, yaitu anggota yang mengimplementasikan modul pendataan (M1) tidak menjadi penilai akurasi data; verifikasi dilakukan oleh M2 dan M3 terhadap daftar tanpa label kondisi (Subbab~\ref{sec:evalkualitas} dan \ref{sec:peran}); pengukuran waktu dan kesalahan entri RQ3 dengan aturan yang dikunci sebelum pengambilan data beserta langkah pengendalian penilaian diri operator (Subbab~\ref{sec:evalpengguna}); penggunaan kunci jawaban dan pedoman penilaian yang disusun sebelum pengambilan data; serta pencatatan seluruh keputusan analisis pada \textit{log} sebelum data uji dijalankan. Pada RQ1, anotator pertama (M2) juga merekayasa \textit{pipeline}, sehingga seluruh label data uji (pengodean independen oleh M2 dan M1 pada 400 \textit{record} uji, pengodean data pengembangan oleh M2, serta adjudikasi oleh M3 dengan konsultasi kepada staf dinas untuk kasus yang tetap ambigu) diselesaikan dan dikunci sebelum model apa pun dijalankan pada data uji; penalaan \textit{pipeline} hanya memakai 100 \textit{record} pengembangan, dan model dijalankan oleh skrip tanpa penyuntingan label setelah penguncian. Pada RQ3, M3 yang merancang antarmuka dan memegang RQ3 tidak memandu sesi tugas dan tidak menghitung kesalahan: pemandu sesi adalah M2, yang tidak merancang antarmuka maupun mengimplementasikan modul pendataan, dan jumlah kesalahan entri dihitung oleh skrip pembanding yang dijalankan M1 terhadap kunci jawaban yang dikunci sebelum pengambilan data; nilai yang tidak dapat diputuskan skrip diputuskan oleh M2 dari daftar tanpa label kondisi (Subbab~\ref{sec:evalpengguna}).
+
+\section{Pemetaan Pertanyaan Penelitian}
+\label{sec:pemetaan}
+
+Pemetaan setiap pertanyaan penelitian terhadap kegiatan, luaran, dan cara evaluasi disajikan pada Tabel~\ref{tab:pemetaan_rq}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.06\textwidth}|L{0.30\textwidth}|L{0.25\textwidth}|L{0.29\textwidth}|}
+\caption{Pemetaan Pertanyaan Penelitian terhadap Kegiatan Penelitian}
+\label{tab:pemetaan_rq}\\
+\hline
+\textbf{RQ} & \textbf{Kegiatan} & \textbf{Luaran} & \textbf{Cara Evaluasi} \\ \hline
+\endfirsthead
+\hline
+\textbf{RQ} & \textbf{Kegiatan} & \textbf{Luaran} & \textbf{Cara Evaluasi} \\ \hline
+\endhead
+RQ1 & Penyusunan \textit{gold standard} 500 \textit{record}; perancangan \textit{retriever} dan \textit{prompt}; eksperimen B0--P2b pada model utama \textit{open-weight} dan replikasi pada model \textit{proprietary} & \textit{Gold standard} beranotasi, \textit{pipeline} standardisasi, laporan eksperimen & Uji utama: Acc@1 golongan pokok dengan uji McNemar eksak dan koreksi Holm; metrik sekunder (tingkat halusinasi, keterulangan keluaran, \textit{Recall@k}) dan ablasi P2a--P2b secara deskriptif dengan interval kepercayaan \textit{bootstrap} \\ \hline
+RQ2 & \textit{Data profiling} pada data kiriman desa 2026; uji coba lapangan tiga minggu; pengukuran kualitas data kiriman desa 2026 dan data hasil artefak & Laporan kualitas data & Uji utama: akurasi atribut dan tingkat duplikasi terhadap data kiriman desa 2026 dengan uji dua proporsi melalui \textit{cluster bootstrap} tingkat desa dan koreksi Holm untuk dua uji; kelengkapan, konsistensi, kemutakhiran, dan validitas dilaporkan deskriptif; verifikasi silang sampel \\ \hline
+RQ3 & Evaluasi \textit{within-subject} pada operator desa; staf dinas dilaporkan secara deskriptif; wawancara pascatugas & Laporan evaluasi efisiensi entri & Uji utama: waktu penyelesaian entri dan jumlah kesalahan entri dengan uji Wilcoxon eksak dua arah (eksploratif; kesalahan entri diuji bila pasangan berselisih tidak nol $n' \geq 6$; deskriptif bila operator kurang dari enam orang); RTLX, SUS, tugas staf dinas, dan wawancara secara deskriptif \\ \hline
+\end{longtable}
+}
+

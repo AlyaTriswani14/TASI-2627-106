@@ -1,0 +1,97 @@
+% ---------------------------------------------------------------------
+% 4.x PENDEKATAN DAN TAHAPAN PENELITIAN
+% Asal   : proposal Subbab 3.1, 3.2, dan 3.2.1 (teks proposal dipertahankan apa adanya)
+% PJ     : Bersama (benchmarking: M2)
+% Perbarui status tiap tahap DSRM per tanggal laporan.
+% BARU: kandidat model dan ambang kelayakan (ditetapkan bersama dinas sebelum
+% pengukuran; hanya 100 record pengembangan).
+% ---------------------------------------------------------------------
+\section{Pendekatan Penelitian}
+\label{sec:metode}
+
+Penelitian ini menggunakan paradigma \textit{design science research} (DSR) dengan mengikuti DSRM Peffers dkk. \cite{peffers2007dsrm} (Gambar~\ref{fig:dsr}) dan pedoman Hevner dkk. \cite{hevner2004design}. Kontribusi utama penelitian ini adalah evaluasi empiris efektivitas intervensi, yaitu \textit{prototype} yang dirancang berdasarkan teori dan temuan lapangan; klaim pengetahuan tidak diajukan pada tingkat \textit{prototype} \cite{gregor2013positioning}. Dasar teori rancangan artefak meliputi literatur LLM dan \textit{retrieval-augmented generation} \cite{gao2023ragsurvey,ji2023hallucination}, pembagian peran antara manusia dan mesin \cite{raisch2021automation} serta temuan bahwa meminta pengguna menilai saran AI secara aktif dapat mengurangi ketergantungan pada saran yang keliru \cite{bucinca2021trust}, serta literatur kualitas data \cite{iso25012,govuk2021dqdimensions}, sedangkan dasar lapangannya adalah temuan wawancara pada Tabel~\ref{tab:temuan}. Relevansi penelitian diupayakan melalui keterlibatan dinas dan desa sejak identifikasi masalah hingga evaluasi, sedangkan ketelitian (\textit{rigor}) diupayakan melalui penggunaan landasan teori yang mapan dan evaluasi campuran (\textit{mixed methods}). Evaluasi terdiri atas tiga komponen yang saling melengkapi: (1) eksperimen terkontrol untuk menguji komponen standardisasi KBLI 2025 (RQ1), disertai analisis ablasi eksploratif mengenai konteks bahasa lokal dan analisis sekunder atas pembagian peran manusia dan mesin berbasis skor konsistensi (\textit{coverage--accuracy curve}; Subbab~\ref{sec:eksperimen}), (2) studi kuantitatif sebelum--sesudah untuk mengukur kualitas data pada enam dimensi (RQ2), dan (3) evaluasi lapangan \textit{within-subject} dengan pengukuran kuantitatif dan wawancara pascatugas untuk menilai efisiensi entri, yaitu waktu penyelesaian dan jumlah kesalahan entri (RQ3). Pemisahan data pribadi bukan komponen evaluasi, melainkan kebutuhan nonfungsional yang dipenuhi sebagai bagian dari etika penelitian (Subbab~\ref{sec:etika}). Pemeringkatan sasaran pembinaan diimplementasikan sebagai fitur pendukung keputusan yang tidak diuji (Subbab~\ref{sec:ruang-lingkup}). \textit{Prototype} berfungsi sebagai intervensi sekaligus instrumen penelitian; \textit{functional testing} hanya dilakukan untuk memastikan bahwa instrumen tersebut layak digunakan dalam pengumpulan data, bukan sebagai kriteria keberhasilan penelitian.
+
+\textbf{Pemilihan varian DSR.} DSRM Peffers dkk. \cite{peffers2007dsrm} dipakai dengan titik masuk berupa persoalan (\textit{problem-centered initiation}), karena penelitian ini bermula dari persoalan kualitas data yang dilaporkan dinas, bukan dari ketersediaan teknologi tertentu. Dalam kegiatan penelitian, dinas dan desa memvalidasi kebutuhan dan mengikuti uji coba. Tahap evaluasi DSRM menghubungkan eksperimen pengodean pada data uji yang dikunci (RQ1) dengan evaluasi kualitas data dan kinerja operator di desa percontohan (RQ2 dan RQ3). Studi kasus tidak dijadikan pendekatan utama karena fokus penelitian adalah pengembangan dan evaluasi artefak melalui tahapan DSRM yang eksplisit; konteks satu kabupaten tetap digunakan untuk evaluasi lapangan. Eksperimen murni juga tidak dijadikan pendekatan utama karena penelitian mencakup evaluasi pada lingkungan nyata untuk RQ2 dan RQ3.
+
+\textbf{Strategi evaluasi.} Strategi evaluasi dipetakan pada kerangka FEDS \cite{venable2016feds}. Strategi yang dipilih adalah \textit{technical risk and efficacy}, karena risiko utama penelitian ini bersifat teknis, yaitu apakah komponen standardisasi mencapai akurasi yang memadai pada data berbahasa Indonesia, sehingga evaluasi buatan yang ketat didahulukan sebelum evaluasi pada lingkungan nyata yang berbiaya tinggi. Episode evaluasi terdiri atas tiga bagian. Pertama, evaluasi \textit{ex ante} dan formatif berupa lokakarya validasi rancangan dan kebutuhan bersama staf dinas sebelum implementasi (tahap kedua Subbab~\ref{sec:tahapan}). Kedua, evaluasi \textit{ex post} dan sumatif bersifat buatan (\textit{artificial}) berupa eksperimen terkontrol pada \textit{gold standard} untuk RQ1 (Subbab~\ref{sec:eksperimen}). Ketiga, evaluasi \textit{ex post} dan sumatif dalam konteks naturalistik (\textit{naturalistic}) melalui uji coba lapangan di desa percontohan untuk RQ2 dan RQ3 (Subbab~\ref{sec:evalkualitas} dan Subbab~\ref{sec:evalpengguna}); data RQ2 dikumpulkan di lapangan tetapi kualitasnya diukur dan dibandingkan dengan prosedur terkontrol, sedangkan RQ3 melibatkan operator desa dalam tugas terkontrol.
+
+\section{Tahapan Penelitian}
+\label{sec:tahapan}
+
+Tahapan penelitian mengikuti enam aktivitas DSRM yang dipetakan ke kegiatan penelitian sebagaimana Gambar~\ref{fig:tahapan}. Iterasi hanya dilakukan pada aktivitas perancangan dan pengembangan dengan memakai data pengembangan (100 \textit{record}) sampai titik keputusan G2 (Tabel~\ref{tab:gate}), yaitu perbaikan \textit{retriever}, \textit{prompt}, glosarium, dan pemilihan model. Setelah konfigurasi dikunci pada G2 dan data uji dibuka, tidak ada iterasi: hasil evaluasi yang tidak memenuhi kriteria penerimaan dilaporkan apa adanya, dan perbaikannya dituliskan sebagai rekomendasi, bukan dijalankan ulang pada data uji.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node (s1) [boxw] {\textbf{1. Identifikasi masalah dan motivasi}\\Studi dokumen LKjIP dan Renstra; wawancara Kadis dan staf (23 Oktober 2026); studi literatur};
+  \node (s2) [boxw, below=of s1] {\textbf{2. Penetapan tujuan solusi}\\Kebutuhan fungsional dan nonfungsional; kriteria penerimaan; izin dan akses data};
+  \node (s3) [boxw, below=of s2] {\textbf{3. Perancangan dan pengembangan}\\3a. \textit{Data profiling}; \textit{gold standard} KBLI 2025\\3b. \textbf{Analisis dan \textit{benchmarking} LLM (kecukupan aturan sederhana, faktor pemilihan, akurasi, biaya, latensi) dan pemilihan model}\\3c. \textit{Pipeline} standardisasi; modul pendataan; \textit{dashboard} rekapitulasi dan pemeringkatan sederhana};
+  \node (d) [decision, below=0.6cm of s3, text width=2.4cm, aspect=2.2, inner sep=1pt, font=\footnotesize, align=center] {Siap uji coba\\(G2)?};
+  \node (s4) [boxw, below=0.6cm of d] {\textbf{4. Demonstrasi}\\Uji coba lapangan tiga minggu pada tiga sampai empat desa percontohan bersama staf dinas dan operator desa};
+  \node (s5) [boxw, below=of s4] {\textbf{5. Evaluasi}\\Eksperimen klasifikasi (RQ1); akurasi atribut dan tingkat duplikasi (RQ2); waktu penyelesaian dan kesalahan entri (RQ3); hasil yang tidak memenuhi kriteria dilaporkan apa adanya, tanpa iterasi pada data uji};
+  \node (s6) [boxw, below=of s5] {\textbf{6. Komunikasi}\\Laporan Tugas Akhir; Seminar Hasil; Sidang; manuskrip JCIS};
+  \draw[arrow] (s1) -- (s2); \draw[arrow] (s2) -- (s3); \draw[arrow] (s3) -- (d); \draw[arrow] (s4) -- (s5); \draw[arrow] (s5) -- (s6);
+  \draw[arrow] (d) -- node[right, font=\footnotesize] {Ya} (s4);
+  \draw[arrow] (d.east) -- node[below, font=\footnotesize] {Tidak: iterasi pada data pengembangan} ++(5.4,0) |- (s3.east);
+  \end{tikzpicture}
+  \caption{Tahapan Penelitian Berdasarkan DSRM}
+  \label{fig:tahapan}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Identifikasi masalah dan motivasi.} Masukan berupa LKjIP 2025, Renstra 2025--2029, transkrip wawancara, dan literatur. Proses berupa analisis dokumen dan analisis tematik wawancara. Luaran berupa rumusan masalah dan celah penelitian pada Bab~\ref{chap:pendahuluan} serta Subbab~\ref{sec:lingkungan} sampai dengan Subbab~\ref{sec:kerangka}. Tahap ini telah dilaksanakan hingga 23 Oktober 2026.
+  \item \textbf{Penetapan tujuan solusi.} Masukan berupa luaran tahap pertama. Proses berupa lokakarya validasi kebutuhan bersama staf dinas dan penetapan kriteria penerimaan. Luaran berupa spesifikasi kebutuhan yang tervalidasi, model proses \textit{as-is} dan \textit{to-be} dalam notasi BPMN, serta surat izin penelitian dan persetujuan akses data.
+  \item \textbf{Perancangan dan pengembangan.} Masukan berupa spesifikasi kebutuhan dan data dinas. Proses berupa \textit{data profiling} dan penyusunan \textit{gold standard} KBLI 2025 (3a), analisis kecukupan pendekatan sederhana, analisis faktor pemilihan, dan \textit{benchmarking} LLM pada data pengembangan untuk memilih model dengan mempertimbangkan akurasi, biaya, dan latensi (3b; Subbab~\ref{sec:benchmark}), serta perancangan basis data dan antarmuka, implementasi \textit{pipeline} standardisasi, serta implementasi \textit{dashboard} rekapitulasi dan pemeringkatan sederhana. Luaran berupa \textit{prototype} sistem yang telah lulus \textit{functional testing}.
+  \item \textbf{Demonstrasi.} Masukan berupa \textit{prototype}. Proses berupa pelatihan singkat dan uji coba lapangan selama tiga minggu pada tiga sampai empat desa percontohan (Subbab~\ref{sec:evalpengguna}). Luaran berupa data hasil pendataan melalui sistem dan catatan penggunaan.
+  \item \textbf{Evaluasi.} Masukan berupa \textit{gold standard}, data uji coba, dan partisipan. Proses berupa eksperimen dan evaluasi sebagaimana Subbab~\ref{sec:eksperimen} sampai dengan Subbab~\ref{sec:evalpengguna}. Luaran berupa hasil pengukuran untuk RQ1--RQ3; hasil yang tidak memenuhi kriteria dilaporkan apa adanya dan perbaikannya menjadi rekomendasi, tanpa iterasi pada data uji.
+  \item \textbf{Komunikasi.} Masukan berupa seluruh hasil penelitian. Proses berupa penulisan laporan dan manuskrip. Luaran berupa laporan Tugas Akhir dan manuskrip yang siap diajukan ke JCIS.
+\end{enumerate}
+
+\subsection{Fase Analisis dan \textit{Benchmarking} LLM}
+\label{sec:benchmark}
+
+Fase analisis dan \textit{benchmarking} LLM merupakan bagian aktivitas ketiga DSRM (butir 3b) dan bertujuan, pertama, memeriksa apakah pendekatan sederhana tanpa LLM sudah memadai untuk memetakan isian jenis usaha ke KBLI 2025, dan kedua, memilih LLM untuk \textit{pipeline} standardisasi dengan mempertimbangkan akurasi, biaya, latensi, dan kendala operasional, bukan akurasi saja. Fase ini dilaksanakan pada semester ganjil, setelah label data pengembangan tersedia dan sebelum titik keputusan G2 (Tabel~\ref{tab:gate}), serta hanya menggunakan 100 \textit{record} pengembangan; 400 \textit{record} uji tidak digunakan. Prosedurnya sebagai berikut.
+
+\begin{enumerate}
+  \item \textbf{Analisis kompleksitas data dan kecukupan pendekatan sederhana.} Kompleksitas isian jenis usaha diukur pada seluruh \textit{record} kiriman desa 2026, yaitu proporsi isian yang tidak memuat satu kata pun dari judul dan uraian KBLI 2025, proporsi isian berupa satu kata umum, dan sebaran panjang isian. Selanjutnya, aturan kata kunci yang disusun dari kata yang paling sering muncul dan dikunci sebelum label dilihat diterapkan pada 100 \textit{record} pengembangan bersama kondisi B0 (Tabel~\ref{tab:kondisi}). Untuk setiap pendekatan dilaporkan cakupan, akurasi pada \textit{record} yang tercakup, dan Acc@1 golongan pokok beserta interval kepercayaan 95\%. Hasilnya dibandingkan dengan Acc@1 kondisi P1 pada langkah pengukuran dan dilaporkan pada titik keputusan G2 (Tabel~\ref{tab:gate}). Apabila aturan kata kunci tidak dapat dibedakan dari P1, yaitu interval kepercayaan 95\% selisih Acc@1 berpasangan memuat nol, temuan tersebut dilaporkan apa adanya dan menjadi dasar peninjauan peran LLM pada G2. Karena hanya 100 \textit{record} yang dipakai, interval ini lebar sehingga ketidakterbedaan tidak berarti kedua pendekatan setara; selisih beserta intervalnya dilaporkan dan keduanya dipertimbangkan dalam peninjauan tersebut.
+  \item \textbf{Analisis faktor pemilihan.} Faktor yang dipertimbangkan dalam memilih LLM beserta alasannya diturunkan dari literatur ilmiah, kebutuhan rancangan penelitian ini, dan dokumentasi resmi penyedia model, bukan dari situs peringkat pihak ketiga, lalu dirangkum pada Tabel~\ref{tab:benchmark}. Faktor tersebut menjadi dasar penetapan kandidat dan syarat kelayakan.
+% TODO-LAPORAN: redaksi ini masih berstatus tahap proposal; perbarui sesuai kondisi per tanggal laporan.
+  \item \textbf{Penetapan kandidat.} Tiga sampai lima model dipilih berdasarkan faktor pada Tabel~\ref{tab:benchmark}, sekurang-kurangnya satu model \textit{open-weight} yang dapat dijalankan pada perangkat keras yang tersedia (Tabel~\ref{tab:tools}) dan satu model \textit{proprietary}. Daftar kandidat, versi, dan tanggal akses dicatat pada \textit{log} eksperimen sebelum pengukuran. Model belum disebutkan pada proposal ini karena ketersediaan dan harga model berubah cepat.
+  \item \textbf{Penetapan ambang kelayakan.} Anggaran biaya per seribu \textit{record} dalam rupiah, latensi maksimum per \textit{record}, kebutuhan menjalankan model secara lokal, dan target jumlah pengguna bersamaan (KNF-07) ditetapkan bersama dinas dan dicatat sebelum pengukuran.
+  \item \textbf{Pengukuran.} Seluruh kandidat dijalankan pada kondisi P1 dengan konfigurasi awal yang identik (nilai $k$, \textit{prompt}, dan model \textit{embedding}) pada 100 \textit{record} pengembangan, dengan temperatur nol, menggunakan kriteria pada Tabel~\ref{tab:benchmark}. Pada kandidat \textit{open-weight}, uji beban layanan inferensi dijalankan dengan 10 dan 20 permintaan bersamaan untuk mencatat latensi median, latensi persentil ke-95, dan \textit{throughput}. Uji ini hanya mencakup layanan inferensi LLM karena \textit{prototype} utuh baru diimplementasikan pada semester genap; hasilnya dilaporkan pada Seminar TA-1 (G2), dan uji beban diulang pada \textit{prototype} utuh saat \textit{functional testing}.
+  \item \textbf{Aturan keputusan.} Kandidat yang tidak memenuhi syarat kelayakan disisihkan. Pemilihan dilakukan terpisah untuk kelompok \textit{open-weight} dan \textit{proprietary}. Dalam setiap kelompok, kandidat dengan Acc@1 tertinggi menjadi acuan. Jika interval kepercayaan 95\% selisih Acc@1 berpasangan (\textit{bootstrap}) antara kandidat lain dan acuan memuat nol, keduanya masuk tahap pemilihan berdasarkan biaya per seribu \textit{record} terendah, lalu latensi median terendah bila biaya sama. Jika hanya satu kandidat dalam kelompok yang lolos, kandidat itu dipilih. Jika tidak ada yang lolos, tindak lanjut mengikuti keputusan G2 pada Tabel~\ref{tab:gate}. Model \textit{open-weight} terpilih menjadi model utama dan model \textit{proprietary} terpilih menjadi model replikasi (Subbab~\ref{sec:eksperimen}).
+\end{enumerate}
+
+Karena hanya 100 \textit{record} yang dipakai, interval kepercayaan antarmodel lebar. Fase ini karenanya berfungsi menyaring kandidat yang layak, bukan membuktikan keunggulan suatu model; perbandingan antarmodel pada data uji tetap dilaporkan sebagai analisis eksploratif. Model tidak diganti setelah data uji dijalankan, dan seluruh data pengukuran serta keputusan dicatat pada \textit{log} eksperimen dan dilaporkan pada Laporan Tugas Akhir. Seluruh kandidat digunakan tanpa pelatihan ulang (\textit{fine-tuning}); kinerjanya diupayakan melalui orkestrasi \textit{retrieval}, \textit{prompt}, glosarium istilah lokal, dan contoh \textit{few-shot}. Perlu tidaknya \textit{fine-tuning} diputuskan setelah hasil fase ini dilaporkan pada Seminar TA-1 (titik keputusan G2, Tabel~\ref{tab:gate}).
+
+% ===== BARU =====
+\subsubsection{Kandidat Model dan Ambang Kelayakan}
+\label{subsubsec:kandidat}
+\TODO{Daftar kandidat dan ambang kelayakan yang telah ditetapkan; hasil benchmarking (G2) menyusul.}
+
+\begin{table}[H]
+  \centering
+  \caption{Kandidat Model untuk \textit{Benchmarking}}
+  \label{tab:kandidat}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|Y|L{0.17\textwidth}|L{0.14\textwidth}|L{0.15\textwidth}|}
+  \hline
+  \textbf{No.} & \textbf{Model} & \textbf{Jenis} & \textbf{Versi} & \textbf{Tanggal Akses} \\ \hline
+  1 & [...] & [...] & [...] & [...] \\ \hline
+2 & [...] & [...] & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Ambang Kelayakan Model}
+  \label{tab:ambang}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|Y|L{0.18\textwidth}|Y|}
+  \hline
+  \textbf{No.} & \textbf{Syarat} & \textbf{Ambang} & \textbf{Dasar Penetapan} \\ \hline
+  1 & Biaya per seribu \textit{record} (Rp) & [...] & [...] \\ \hline
+  2 & Latensi maksimum per \textit{record} & [...] & [...] \\ \hline
+  3 & Kebutuhan dijalankan lokal & [...] & [...] \\ \hline
+  4 & Pengguna bersamaan (KNF-07) & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+% ===== AKHIR BARU =====

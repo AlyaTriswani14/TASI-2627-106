@@ -1,0 +1,36 @@
+% ---------------------------------------------------------------------
+% 3.x DEKOMPOSISI PERSOALAN
+% Asal   : proposal Subbab 3.5
+% PJ     : Bersama
+% Perbarui bila hasil profiling atau validasi kebutuhan mengubah sub-persoalan.
+% REVISI 1 Des 2026: RQ3 belum terhubung ke sub-persoalan mana pun, sehingga
+% ditambahkan SP3 (kesalahan entri pada lembar kerja); keterkaitan RQ
+% disesuaikan dengan RQ dan kontribusi terbaru; "keunikan" menjadi "tingkat
+% duplikasi". Kode SP tidak dirujuk di bagian lain naskah (dicek pada zip 23 Nov).
+% ---------------------------------------------------------------------
+\section{Dekomposisi Persoalan}
+\label{sec:dekomposisi}
+
+Persoalan utama, yaitu tidak tersedianya data UMKM yang andal untuk mendukung keputusan pembinaan, didekomposisi menjadi lima sub-persoalan yang dikaitkan dengan pertanyaan penelitian sebagaimana Tabel~\ref{tab:dekomposisi}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.06\textwidth}|L{0.30\textwidth}|L{0.30\textwidth}|L{0.24\textwidth}|}
+\caption{Dekomposisi Persoalan Penelitian}
+\label{tab:dekomposisi}\\
+\hline
+\textbf{Kode} & \textbf{Sub-persoalan} & \textbf{Pendekatan Solusi} & \textbf{Keterkaitan} \\ \hline
+\endfirsthead
+\hline
+\textbf{Kode} & \textbf{Sub-persoalan} & \textbf{Pendekatan Solusi} & \textbf{Keterkaitan} \\ \hline
+\endhead
+SP1 & Proses penghimpunan data tidak memungkinkan pemutakhiran berkala dan pemantauan respons desa (Subbab~\ref{sec:lingkungan}) & Pendataan partisipatif dengan akun operator desa, kontrol akses per desa, pemantauan status pengiriman, dan pemutakhiran status usaha & Mendukung RQ2 (kemutakhiran dilaporkan deskriptif sebagai data pendukung) \\ \hline
+SP2 & Deskripsi jenis usaha berupa teks bebas yang pendek dan tidak terstandardisasi sehingga tidak dapat direkapitulasi (Subbab~\ref{sec:data}) & Standardisasi KBLI 2025 menggunakan \textit{retrieval-grounded} LLM dengan verifikasi manusia & RQ1 \\ \hline
+SP3 & Pengisian lembar kerja tanpa panduan dan tanpa validasi saat entri menghasilkan kesalahan isian, misalnya modal yang ditulis sebagai teks dan kolom desa yang berisi nama jalan atau pasar (Tabel~\ref{tab:dataset}) & Formulir terpandu dengan validasi saat entri, kode wilayah pilihan, dan peringatan entri ganda & RQ3 (waktu penyelesaian dan jumlah kesalahan entri) \\ \hline
+SP4 & Data tidak memenuhi dimensi kualitas yang diperlukan untuk keputusan (kelengkapan, akurasi, konsistensi, kemutakhiran, tingkat duplikasi, dan validitas) & Validasi aturan domain, deteksi duplikasi, dan pencatatan tanggal verifikasi & RQ2 (akurasi atribut dan tingkat duplikasi; empat dimensi lain sebagai data pendukung) \\ \hline
+SP5 & Seleksi sasaran pembinaan dilakukan tanpa dukungan data terstruktur & \textit{Dashboard} rekapitulasi dan pemeringkatan sederhana (SAW) sebagai fitur pendukung keputusan yang tidak diuji & Di luar RQ1--RQ3 \\ \hline
+\end{longtable}
+}
+
+RQ2 dan RQ3 mengevaluasi \textit{prototype} sebagai satu kesatuan yang mengintegrasikan validasi saat entri dan standardisasi berbasis \textit{retrieval-grounded} LLM. Karena itu, perbedaan yang teramati pada kedua RQ ditafsirkan sebagai efek gabungan fitur \textit{prototype}, bukan efek satu komponen tertentu.

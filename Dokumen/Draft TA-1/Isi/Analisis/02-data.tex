@@ -1,0 +1,184 @@
+% ---------------------------------------------------------------------
+% 3.x DATA PENELITIAN
+% Asal   : proposal Subbab 3.4 (Data Penelitian) (teks proposal dipertahankan apa adanya)
+% PJ     : M1 (kompleksitas isian: M2)
+% BARU (setelah izin dan akses data terbit, G1): hasil data profiling lengkap,
+% kualitas data baseline (kondisi sebelum), kompleksitas isian jenis usaha.
+% ETIKA: hitung dari salinan kerja berpseudonim; jangan tampilkan data pribadi.
+% Keputusan tim 17 Nov 2026: isian Jenis Usaha yang kosong diabaikan sampai
+% dikonfirmasi dinas -- nyatakan perlakuannya.
+% REVISI 1 Des 2026: berkas lama (arahan dosen 25 Nov poin 5b-5c), nama berkas
+% data utama (poin 5a), angka profil baru dari dosen, perlakuan 17 isian kosong,
+% gold standard dua anotator (keputusan 30 Nov), istilah tingkat duplikasi,
+% penanganan berkas di repositori (poin 6), uraian kompleksitas isian.
+% ---------------------------------------------------------------------
+\section{Data Penelitian}
+\label{sec:data}
+
+Data yang digunakan mengikuti enam kelompok pada Subbab~\ref{sec:ruang-lingkup} butir 4, yaitu data kiriman desa 2026, data uji coba lapangan, \textit{gold standard}, data referensi, data evaluasi pengguna, serta dokumen dan wawancara pendukung. Berkas pendataan UMKM sebelumnya yang dipegang dinas tidak digunakan sebagai data penelitian karena kolomnya tidak sepadan dengan data 2026 (tidak memuat desa, kecamatan, NIB, dan modal usaha) dan periodenya berbeda. Selain itu, sebagian NIK (43,6\%) dan sebagian besar teks jenis usaha (75,2\%) pada data 2026 juga terdapat pada berkas tersebut, sehingga berkas itu tidak dipakai untuk menyusun glosarium istilah lokal maupun contoh \textit{few-shot} agar evaluasi RQ1 tetap independen. Berkas tersebut hanya dirujuk sebagai latar masalah secara deskriptif tanpa data pribadi.
+% Angka 43,6% dan 75,2% dihitung dosen pembimbing (25 Nov 2026); cocokkan dengan skrip tim sebelum dikirim. Subbab ini merinci atribut, tipe data, dan kegunaan kelompok data yang berbentuk tabel. Seluruh contoh nilai pada tabel bersifat fiktif atau tersamarkan dan tidak berasal dari data pelaku usaha.
+
+\subsection{Data Kiriman Desa 2026 (Lembar Kerja Dinas)}
+\label{sec:data-dinas}
+
+Data kiriman desa 2026 berupa berkas lembar kerja Microsoft Excel (\texttt{database-umkm-2026-kabupaten-toba.xlsx}) yang memuat daftar UMKM beserta identitas pemilik usaha (nama pengusaha, NIK, alamat, dan nomor telepon), wilayah (desa dan kecamatan), jenis usaha, NIB, jumlah modal usaha, dan keterangan. Berkas yang tersedia bagi tim memuat 10.053 \textit{record}, masing-masing mewakili satu pelaku usaha, dengan nomor urut dan sepuluh atribut sehingga seluruhnya sebelas kolom (Tabel~\ref{tab:dataset}). Lembar kerja tidak memuat omzet maupun tanggal verifikasi; jumlah modal dicatat dalam rupiah, dan kisaran hasil penjualan tahunan baru dihimpun melalui formulir uji coba. Menurut staf, saat wawancara pada Oktober 2026 kiriman desa periode Agustus--September belum selesai dikompilasi (\lampstaf). Akses untuk penggunaan data penelitian diajukan melalui surat resmi kepada dinas, sebagaimana prosedur yang disepakati dalam wawancara (\lampstaf); berkas tersebut merupakan hasil pengumpulan ulang data UMKM tahun 2026 yang dihimpun secara berjenjang dari desa ke kecamatan hingga dinas (\lampstaf). Lembar kerja bertanggal 19 Oktober 2026 menurut nama lembar dan metadata berkas, dan memuat desa pada 16 kecamatan (Tabel~\ref{tab:dataset}). Apakah kiriman periode Agustus--September telah termuat dalam berkas ini dikonfirmasi kepada dinas sebelum penelitian dimulai. Berkas dipakai untuk tiga keperluan, yaitu kerangka sampel \textit{gold standard} (Subbab~\ref{sec:eksperimen}), sumber \textit{record} kondisi sebelum untuk RQ2 (Subbab~\ref{sec:evalkualitas}), dan bahan profil data. Berkas tidak dipakai untuk melatih model apa pun. Sebanyak 17 \textit{record} dengan isian jenis usaha kosong dikeluarkan dari kerangka sampel \textit{gold standard} sampai isiannya dikonfirmasi kepada dinas.
+% TODO: perbarui kalimat akses data dan status kiriman Agustus--September bila izin (G1) dan konfirmasi dinas sudah diperoleh.
+
+Tabel~\ref{tab:dataset} menggunakan nama kolom pada lembar kerja dinas. Tipe data mengikuti konvensi pemrograman umum (\textit{integer}, \textit{float}, \textit{char} dengan panjang tetap, \textit{string}, \textit{boolean}, dan \textit{date}) dan menunjukkan representasi yang direncanakan setelah normalisasi; contoh menggambarkan format nilai. Kolom keterangan memuat hasil profil awal yang dihitung pada 9 November 2026 secara agregat tanpa menampilkan nilai individual. Angka tersebut dapat berubah setelah pembersihan; hasil lengkapnya disajikan pada Subbab~\ref{subsec:profiling}. Pada format dinas tidak terdapat atribut bertipe \textit{float}, \textit{boolean}, maupun \textit{date}; atribut bertipe tersebut muncul pada formulir pendataan baru (Tabel~\ref{tab:formulir}) dan pada atribut hasil sistem (Tabel~\ref{tab:atribut-sistem}).
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.04\textwidth}|L{0.13\textwidth}|L{0.10\textwidth}|L{0.21\textwidth}|L{0.40\textwidth}|}
+\caption{Atribut Data Kiriman Desa 2026: Tipe Data, Contoh, dan Hasil Profil Awal}
+\label{tab:dataset}\\
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan dan Hasil Profil Awal} \\ \hline
+\endfirsthead
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan dan Hasil Profil Awal} \\ \hline
+\endhead
+1 & ``No'' & \textit{integer} & 15 & Nomor urut baris; terisi pada 10.053 baris; bukan pengenal usaha \\ \hline
+2 & ``Nama Pengusaha'' & \textit{string} & Dewi Br. Contoh & Data pribadi; tidak tersedia atribut nama usaha. Terdapat 378 \textit{record} yang namanya mengulang nama \textit{record} lain setelah penyeragaman huruf (734 \textit{record} terlibat pada 356 nama berulang); ini indikasi awal, belum tentu duplikat. Tidak diteruskan ke LLM \\ \hline
+3 & ``NIK'' & \textit{char}(16) & 1234567890123456 & Data pribadi; 9.475 nilai (94,3\%) berformat 16 digit; tidak ada nilai ganda. Pengenal deteksi duplikasi bersama kombinasi nama, wilayah, dan jenis usaha (Subbab~\ref{sec:evalkualitas}); tidak diteruskan ke LLM \\ \hline
+4 & ``Alamat'' & \textit{string} & Dusun II, Jl. Contoh & Format tidak baku; terisi pada 10.047 \textit{record}; tidak diteruskan ke LLM \\ \hline
+5 & ``Desa'' & \textit{string} & Lumban Contoh & Terdapat sekitar 1.300 penulisan berbeda; sekitar 7\% isian berupa nama jalan, pasar, atau lokasi lain dan sekitar 4\% memuat kata kecamatan, sehingga perlu dinormalisasi ke kode wilayah dengan pasangan desa--kecamatan \\ \hline
+6 & ``Kecamatan'' & \textit{string} & Balige & Terdapat 18 penulisan untuk 16 kecamatan (misalnya perbedaan huruf kapital) dan satu \textit{record} tanpa kecamatan; dasar rekapitulasi dan stratifikasi sampel \\ \hline
+7 & ``Jenis Usaha'' & \textit{string} (teks bebas) & jualan mi gomak & Terisi pada 10.036 \textit{record} (99,8\%) dengan 2.847 isian berbeda setelah penyeragaman huruf; rata-rata 2,1 kata per isian; 2.077 isian (73\% dari isian berbeda) hanya muncul sekali dan sekitar 77\% isian terdiri atas dua kata atau kurang, sekitar 25\% terdiri atas satu kata, dan sekitar 10\% memuat pemisah (``/'', ``,'', ``dan'', atau ``atau''); isian kosong dikeluarkan dari kerangka sampel; deskripsi pendek, informal, dan memuat istilah lokal; satu-satunya atribut bidang usaha; target standardisasi ke KBLI 2025 \\ \hline
+8 & ``NIB'' & \textit{char}(13) & 1234567890123 & Hanya 11 \textit{record} (0,1\%) memuat 13 digit; 3.111 \textit{record} berisi penanda kosong (``-'', ``---'', ``\_'', ``?''); sisanya kosong. NIB tidak diwajibkan untuk pendataan sehingga tidak dihitung sebagai kekurangan kelengkapan \\ \hline
+9 & ``Jumlah Modal Usaha'' & \textit{integer} (rupiah) & 2500000 & Terisi pada 9.909 \textit{record} (98,6\%); 14,4\% dari nilai terisi memuat teks atau format campuran (misalnya ``2,5 jt'') sehingga perlu dinormalisasi; dasar klasifikasi skala usaha. Atribut ini modal, bukan omzet \\ \hline
+10 & ``No. Telpon'' & \textit{string} & 081200000000 & Data pribadi; bertipe \textit{string} agar angka nol di depan tidak hilang; format tidak seragam; tidak diteruskan ke LLM \\ \hline
+11 & ``Keterangan'' & \textit{string} (teks bebas) & aktif & Terisi pada 421 \textit{record} (4,2\%), dan 231 di antaranya hanya berisi ``-''; isi yang bermakna bervariasi (status usaha, frekuensi berjualan, catatan wilayah); tidak dipakai sebagai masukan eksperimen \\ \hline
+\end{longtable}
+}
+
+LKjIP 2025 mencatat 10.032 UMKM \cite[hlm.~50]{lkjip2025toba}, sedangkan berkas yang tersedia memuat 10.053 \textit{record}. Kedua angka berasal dari sumber dan cara hitung yang berbeda sehingga selisihnya menjadi indikasi awal persoalan konsistensi antarsumber. Angka LKjIP digunakan sebagai rujukan populasi untuk perencanaan sampel. Kerangka sampel, pengodean KBLI, dan pembanding kualitas data menggunakan \textit{record} yang dapat ditelusuri ke kiriman desa tahun 2026. Pada tahap \textit{data profiling}, tim memeriksa asal kiriman, menghitung jumlah \textit{record} per desa, dan mengidentifikasi duplikasi.
+
+Profil awal juga menunjukkan ketidakkonsistenan wilayah. Kolom desa memuat nama jalan, pasar, dan lokasi lain pada sekitar 7\% \textit{record}, memuat kata kecamatan pada sekitar 4\%, dan sedikitnya 12 \textit{record} menyebut kecamatan yang berbeda dari kolom kecamatan; sekitar 21 nama desa juga muncul pada lebih dari satu kecamatan sehingga pemetaan ke kode wilayah memakai pasangan desa dan kecamatan. Isian jenis usaha bersifat pendek dan beragam: 2.077 dari 2.847 isian berbeda hanya muncul sekali dan sekitar 77\% isian terdiri atas dua kata atau kurang. Karakteristik ini menjadi latar bagi pembanding leksikal pada RQ1 (Subbab~\ref{sec:eksperimen}). Proporsi isian satu kata dan isian yang memuat pemisah dipakai untuk memperkirakan ukuran subkelompok pada 400 \textit{record} uji. Angka tersebut berasal dari profil awal pada berkas tanpa data pribadi dan dapat berubah setelah pembersihan.
+
+\subsection{Data Hasil Formulir Pendataan Baru}
+\label{sec:data-formulir}
+
+Data uji coba lapangan dihimpun melalui \textit{prototype} selama uji coba tiga minggu (Subbab~\ref{sec:evalpengguna}). Formulir pendataan baru mempertahankan atribut identitas dan wilayah pada Tabel~\ref{tab:dataset}, mengganti isian wilayah teks bebas dengan kode wilayah pilihan, dan menambahkan atribut yang diperlukan untuk rekapitulasi dan pemeringkatan sederhana sebagaimana Tabel~\ref{tab:formulir}. Atribut yang dihasilkan sistem dari proses standardisasi disajikan pada Tabel~\ref{tab:atribut-sistem}. Rancangan kamus data yang lengkap disajikan pada bab Desain.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.04\textwidth}|L{0.19\textwidth}|L{0.12\textwidth}|L{0.21\textwidth}|L{0.32\textwidth}|}
+\caption{Atribut Formulir Pendataan Baru (Rancangan Awal)}
+\label{tab:formulir}\\
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan} \\ \hline
+\endfirsthead
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan} \\ \hline
+\endhead
+1 & Kode wilayah desa & \textit{char}(10) & 1212010001 & Dipilih dari daftar referensi wilayah; menggantikan isian teks bebas desa dan kecamatan \\ \hline
+2 & Nama pengusaha & \textit{string} & Dewi Br. Contoh & Data pribadi; tidak diteruskan ke LLM \\ \hline
+3 & NIK & \textit{char}(16) & 1234567890123456 & Data pribadi; divalidasi 16 digit; dasar peringatan entri ganda \\ \hline
+4 & Nomor telepon & \textit{string} & 081200000000 & Data pribadi; opsional \\ \hline
+5 & Alamat & \textit{string} & Dusun II, Jl. Contoh & Data pribadi; isian bebas karena penulisan alamat tidak baku; tidak diteruskan ke LLM; dipakai pada deteksi duplikasi bersama nama usaha dan tidak diverifikasi tersendiri \\ \hline
+6 & Nama usaha & \textit{string} & Kedai Contoh Rasa & Atribut baru; melengkapi nama pengusaha dan menjadi dasar deteksi duplikasi bersama alamat \\ \hline
+7 & Jenis usaha & \textit{string} (teks bebas) & jualan mi gomak & Teks bebas singkat; target standardisasi \\ \hline
+8 & Deskripsi produk utama & \textit{string} (teks bebas) & mi gomak dengan saus andaliman & Atribut baru; masukan tambahan bagi standardisasi KBLI \\ \hline
+9 & Lama usaha (tahun) & \textit{integer} & 3 & Dasar penentuan wirausaha pemula \\ \hline
+10 & Modal usaha (rupiah) & \textit{integer} & 2500000 & Satuan seragam rupiah penuh; dasar klasifikasi skala usaha \\ \hline
+11 & Kisaran hasil penjualan per tahun & \textit{string} (kategori) & Rp50--100 juta & Atribut baru; dihimpun sebagai kisaran, bukan angka pasti; dasar klasifikasi skala usaha \\ \hline
+12 & Memiliki NIB & \textit{boolean} & true & Status legalitas \\ \hline
+13 & Nomor NIB & \textit{char}(13) & 1234567890123 & Opsional; divalidasi 13 digit \\ \hline
+14 & Memiliki P-IRT & \textit{boolean} & false & Status legalitas \\ \hline
+15 & Memiliki sertifikat halal & \textit{boolean} & false & Status legalitas \\ \hline
+16 & Saluran pemasaran & \textit{string} (pilihan ganda) & warung; WhatsApp & Daftar pilihan tertutup \\ \hline
+17 & Riwayat pembinaan & \textit{string} (pilihan ganda) & pelatihan digitalisasi & Mencegah pembinaan ganda \\ \hline
+18 & Status operasional & \textit{string} (kategori) & aktif & Pilihan: aktif, berhenti, atau pindah \\ \hline
+19 & Tanggal verifikasi & \textit{date} & 2027-03-15 & Dicatat otomatis pada setiap pembaruan; dasar pengukuran kemutakhiran \\ \hline
+\end{longtable}
+}
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.04\textwidth}|L{0.19\textwidth}|L{0.12\textwidth}|L{0.21\textwidth}|L{0.32\textwidth}|}
+\caption{Atribut yang Dihasilkan Sistem}
+\label{tab:atribut-sistem}\\
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan} \\ \hline
+\endfirsthead
+\hline
+\textbf{No.} & \textbf{Atribut} & \textbf{Tipe Data} & \textbf{Contoh (fiktif)} & \textbf{Keterangan} \\ \hline
+\endhead
+1 & Kode KBLI & \textit{char}(5) & 56102 & Kode hasil standardisasi bila dapat ditentukan sampai tingkat kelompok; \textit{null} bila tidak \\ \hline
+2 & Golongan pokok & \textit{char}(2) & 56 & Tingkat evaluasi utama \\ \hline
+3 & Status standardisasi & \textit{string} & TERKODE & TERKODE atau \texttt{PERLU\_VERIFIKASI} \\ \hline
+4 & Skor konsistensi & \textit{float} & 0.8 & Proporsi dari lima sampel berulang yang sama dengan keluaran utama \\ \hline
+5 & Alasan singkat & \textit{string} & mi gomak termasuk penyediaan makanan & Jejak alasan bagi verifikator; maksimal dua kalimat \\ \hline
+6 & Skala usaha & \textit{string} & mikro & Hasil aturan deterministik menurut PP Nomor 7 Tahun 2021 \\ \hline
+7 & Klaster sektor pembinaan & \textit{string} & tenun ulos & Diturunkan dari kode KBLI melalui tabel padanan yang disusun bersama dinas; dasar rekapitulasi dan kriteria pemeringkatan; bukan isian operator \\ \hline
+\end{longtable}
+}
+
+\subsection{Data Acuan, Kamus KBLI 2025, dan Referensi Wilayah}
+\label{sec:data-acuan}
+
+Data berlabel terdiri atas 500 \textit{record} yang diambil dari data kiriman desa 2026 dan dikodekan ke KBLI 2025, yaitu 400 \textit{record} uji yang menjadi \textit{gold standard} evaluasi dan dikodekan secara independen oleh dua anotator, serta 100 \textit{record} pengembangan yang dikodekan oleh satu anotator; pemilihan, ukuran, dan penyusunannya dijelaskan pada Subbab~\ref{sec:eksperimen}. Setiap \textit{record} acuan hanya memuat pengenal pseudonim, teks jenis usaha, kecamatan, kode KBLI dari setiap anotator, kode final hasil adjudikasi beserta golongan pokoknya, serta status pengodean; atribut identitas tidak disertakan. Kamus KBLI 2025 bersumber dari lampiran Peraturan BPS Nomor 7 Tahun 2025 \cite{bps2025perban7} dan menjadi basis pengetahuan \textit{retrieval}. Referensi wilayah berupa daftar kode wilayah administratif kecamatan dan desa di Kabupaten Toba yang ditetapkan Kementerian Dalam Negeri dan dipakai untuk menormalkan serta memvalidasi atribut wilayah. Berkas dinas memuat data pribadi sekitar sepuluh ribu pelaku usaha sehingga penanganannya mengikuti Subbab~\ref{sec:etika}. Berkas asli tidak disimpan pada repositori kode proyek; analisis dilakukan pada salinan kerja berpseudonim.
+
+% ===== BARU =====
+\subsection{Hasil \textit{Data Profiling}}
+\label{subsec:profiling}
+% Pertanyaan pemandu: jumlah record aktual vs. rujukan LKjIP 2025; atribut yang
+% paling sering kosong/salah format; sebaran per kecamatan dan desa;
+% perbandingan dengan profil agregat awal pada Tabel~\ref{tab:dataset}.
+\TODO{Uraian hasil data profiling lengkap; semua angka dari skrip profiling tim.}
+
+\begin{table}[H]
+  \centering
+  \caption{Ringkasan Hasil \textit{Data Profiling} Kiriman Desa 2026}
+  \label{tab:profiling}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|Y|L{0.18\textwidth}|Y|}
+  \hline
+  \textbf{No.} & \textbf{Ukuran} & \textbf{Nilai} & \textbf{Keterangan} \\ \hline
+  1 & [...] & [...] & [...] \\ \hline
+2 & [...] & [...] & [...] \\ \hline
+3 & [...] & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Kualitas Data Kondisi Sebelum}
+\label{subsec:baseline}
+% Hitung dimensi kualitas data dengan persamaan pada Subbab~\ref{sec:kualitas}.
+% Jelaskan dimensi yang baru dapat dihitung setelah verifikasi lapangan (RQ2).
+\TODO{Uraian kualitas data kondisi sebelum per dimensi beserta cara hitungnya.}
+
+\begin{table}[H]
+  \centering
+  \caption{Kualitas Data Kondisi Sebelum (Kiriman Desa 2026)}
+  \label{tab:baseline}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.06\textwidth}|L{0.22\textwidth}|L{0.14\textwidth}|Y|}
+  \hline
+  \textbf{No.} & \textbf{Dimensi} & \textbf{Nilai} & \textbf{Catatan Perhitungan} \\ \hline
+  1 & Kelengkapan & [...] & [...] \\ \hline
+  2 & Akurasi & [...] & [...] \\ \hline
+  3 & Konsistensi & [...] & [...] \\ \hline
+  4 & Kemutakhiran & [...] & [...] \\ \hline
+  5 & Tingkat duplikasi & [...] & [...] \\ \hline
+  6 & Validitas & [...] & [...] \\ \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Kompleksitas Isian Jenis Usaha}
+\label{subsec:kompleksitas}
+% PJ: M2. Prosedur: Subbab~\ref{sec:benchmark} langkah pertama (seluruh record).
+% Ukuran: proporsi isian tanpa satu kata pun dari judul/uraian KBLI 2025,
+% proporsi isian satu kata umum, sebaran panjang isian.
+Isian jenis usaha pada berkas 2026 pendek dan beragam. Rata-rata panjangnya 2,1 kata, sekitar 25\% isian terdiri atas satu kata, sekitar 77\% terdiri atas dua kata atau kurang, dan 2.077 dari 2.847 isian berbeda hanya muncul sekali (Tabel~\ref{tab:dataset}). Sekitar 10\% isian memuat pemisah seperti ``/'', ``,'', ``dan'', atau ``atau'' yang dapat menandai lebih dari satu kegiatan usaha; isian semacam ini dibahas pada analisis kesalahan RQ1. Sebaran panjang isian disajikan pada Gambar~\ref{fig:panjang-isian}. Karena panjang teks menjadi strata pengambilan sampel \textit{gold standard}, akurasi RQ1 juga dilaporkan per kelompok panjang teks (Subbab~\ref{sec:eksperimen}).
+
+\TODO{Proporsi isian yang tidak memuat satu kata pun dari judul atau uraian KBLI 2025 dan proporsi isian satu kata umum, dari skrip pada Subbab~\ref{sec:benchmark} langkah pertama, beserta implikasinya bagi pembanding leksikal.}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergambar{0.9\linewidth}{5cm}{Histogram panjang isian jenis usaha (jumlah kata)}
+  % \includegraphics[width=\linewidth]{Gambar/panjang-isian.pdf}
+  \caption{Sebaran Panjang Isian Jenis Usaha}
+  \label{fig:panjang-isian}
+\end{figure}
+% ===== AKHIR BARU =====
