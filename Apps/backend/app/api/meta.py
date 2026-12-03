@@ -11,12 +11,13 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models.users import User
 from app.models.wilayah import ReferenceVersion, Village
+from app.schemas.errors import error_responses
 from app.settings import STANDARDIZATION, Settings, get_settings
 
 router = APIRouter()
 
 
-@router.get("/api/meta")
+@router.get("/api/meta", responses=error_responses(503))
 def meta(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)) -> dict:
     region = db.scalar(
         select(ReferenceVersion).where(

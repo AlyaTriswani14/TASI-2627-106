@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from app.api import auth, businesses, health, meta, reference
+from app.api import auth, businesses, drafts, health, meta, reference
 from app.db import new_session
 from app.logging_config import AccessLogMiddleware, configure_logging, log_event, route_pattern
 from app.models.wilayah import ReferenceVersion
@@ -92,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(reference.router)
     app.include_router(businesses.router)
+    app.include_router(drafts.router)
     return app
 
 

@@ -4,12 +4,13 @@
 // tindakan simpan, dipakai ulang saat diulang tanpa perubahan isi (research R8).
 // Isian hanya disimpan di state React (tanpa penyimpanan perangkat, FR-032).
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useToast } from "../../app/ToastProvider";
 import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
-import { newRequestKey } from "../../lib/format";
+import { formatWib, newRequestKey } from "../../lib/format";
 import {
   emptyFormValues,
   TEXT_LIMITS,
@@ -20,7 +21,16 @@ import {
   type TriState,
 } from "../../lib/validation";
 import { useAuth } from "../auth/AuthProvider";
-import { STATUS_LABELS, type BusinessDetail, type FormOptions, type Option } from "./types";
+import { useAutosaveDraft, type InitialDraftState } from "../drafts/useAutosaveDraft";
+import { DuplicateWarning } from "./DuplicateWarning";
+import {
+  STATUS_LABELS,
+  type BusinessDetail,
+  type DraftDetail,
+  type DuplicateCandidate,
+  type FormOptions,
+  type Option,
+} from "./types";
 import { useFormOptions } from "./useFormOptions";
 
 const triState = (value: boolean | null): TriState => (value === null ? "" : value ? "ya" : "tidak");
@@ -74,40 +84,101 @@ const FIELD_LABELS: Record<string, string> = {
 // Galat kecamatan ditampilkan pada isian desa (keduanya terkunci pada penugasan).
 const anchorFor = (field: string) => (field === "district_code" ? "village_code" : field);
 
+function mergeDraftValues(base: FormValues, raw: Record<string, unknown>): FormValues {
+  const next = { ...base };
+  for (const key of Object.keys(base) as FieldName[]) {
+    const val = raw[key];
+    if (key === "marketing_channels" || key === "training_history") {
+      if (Array.isArray(val)) next[key] = val.map(String);
+    } else if (key === "has_nib" || key === "has_pirt" || key === "has_halal") {
+      if (val === "ya" || val === "tidak" || val === "") next[key] = val;
+      else if (val === true) next[key] = "ya";
+      else if (val === false) next[key] = "tidak";
+    } else if (typeof val === "string" || typeof val === "number") {
+      next[key] = String(val);
+    }
+  }
+  return next;
+}
+
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; values: FormValues; business: BusinessDetail | null };
+  | {
+      status: "ready";
+      values: FormValues;
+      business: BusinessDetail | null;
+      initialDraft: InitialDraftState | null;
+    };
 
 export function BusinessFormPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const draftIdParam = searchParams.get("draftId");
   const isEdit = id !== undefined;
   const navigate = useNavigate();
-  const { state: auth } = useAuth();
+  const { state: auth, markSessionExpired } = useAuth();
   const user = auth.status === "ready" ? auth.user : null;
   const formOptions = useFormOptions();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
-    if (!isEdit) {
+    if (!user?.village) return;
+    const assignedDistrict = user.village.district_code;
+    const assignedVillage = user.village.code;
+
+    if (!isEdit && !draftIdParam) {
       setLoad({
         status: "ready",
         business: null,
+        initialDraft: null,
         values: {
           ...emptyFormValues(),
-          district_code: user?.village?.district_code ?? "",
-          village_code: user?.village?.code ?? "",
+          district_code: assignedDistrict,
+          village_code: assignedVillage,
         },
       });
       return;
     }
+
     setLoad({ status: "loading" });
-    apiRequest<BusinessDetail>(`/api/businesses/${id}`)
-      .then((business) => setLoad({ status: "ready", business, values: valuesFromDetail(business) }))
+    const businessReq = isEdit
+      ? apiRequest<BusinessDetail>(`/api/businesses/${id}`)
+      : Promise.resolve(null);
+    const draftReq = draftIdParam
+      ? apiRequest<DraftDetail>(`/api/drafts/${draftIdParam}`)
+      : Promise.resolve(null);
+
+    Promise.all([businessReq, draftReq])
+      .then(([business, draft]) => {
+        const base = business
+          ? valuesFromDetail(business)
+          : {
+              ...emptyFormValues(),
+              district_code: assignedDistrict,
+              village_code: assignedVillage,
+            };
+        const values = draft
+          ? {
+              ...mergeDraftValues(base, draft.values),
+              district_code: business ? business.district_code : assignedDistrict,
+              village_code: business ? business.village_code : assignedVillage,
+            }
+          : base;
+        const initialDraft: InitialDraftState | null = draft
+          ? {
+              id: draft.id,
+              revision: draft.revision,
+              updatedAt: draft.updated_at,
+              warnings: draft.warnings,
+            }
+          : null;
+        setLoad({ status: "ready", business, values, initialDraft });
+      })
       .catch((error: unknown) =>
         setLoad({ status: "error", message: error instanceof ApiError ? error.message : "Gagal memuat data." }),
       );
-  }, [id, isEdit, user]);
+  }, [id, isEdit, draftIdParam, user]);
 
   if (user?.role !== "OPERATOR_DESA" || !user.village) {
     return <StateView state="error" message="Peran Anda tidak memiliki akses ke halaman atau tindakan ini." />;
@@ -122,12 +193,14 @@ export function BusinessFormPage() {
 
   return (
     <BusinessForm
-      key={load.business?.revision ?? "baru"}
+      key={`${load.business?.revision ?? "baru"}-${load.initialDraft?.id ?? "none"}`}
       initial={load.values}
       business={load.business}
+      initialDraft={load.initialDraft}
       options={formOptions.options}
       villageLabel={load.business ? load.business.village_name : user.village.name}
       districtLabel={load.business ? load.business.district_name : user.village.district_name}
+      onSessionExpired={markSessionExpired}
       onSaved={(saved, notice) => navigate(`/umkm/${saved.id}`, { state: { notice } })}
     />
   );
@@ -136,22 +209,50 @@ export function BusinessFormPage() {
 interface BusinessFormProps {
   initial: FormValues;
   business: BusinessDetail | null;
+  initialDraft: InitialDraftState | null;
   options: FormOptions;
   villageLabel: string;
   districtLabel: string;
+  onSessionExpired: () => void;
   onSaved: (business: BusinessDetail, notice: string) => void;
 }
 
-function BusinessForm({ initial, business, options, villageLabel, districtLabel, onSaved }: BusinessFormProps) {
+function BusinessForm({
+  initial,
+  business,
+  initialDraft,
+  options,
+  villageLabel,
+  districtLabel,
+  onSessionExpired,
+  onSaved,
+}: BusinessFormProps) {
+  const { showToast } = useToast();
   const [values, setValues] = useState<FormValues>(initial);
+  const [changeSeq, setChangeSeq] = useState(0);
   const [changeReason, setChangeReason] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<{ message: string; conflict: boolean } | null>(null);
+  const [duplicatePrompt, setDuplicatePrompt] = useState<{
+    message: string;
+    candidates: DuplicateCandidate[];
+  } | null>(null);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const keyRef = useRef<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const required = new Set(options.required_submit_fields);
   const backTo = business ? `/umkm/${business.id}` : "/umkm";
+
+  const draft = useAutosaveDraft({
+    values,
+    changeSeq,
+    businessId: business?.id ?? null,
+    baseRevision: business?.revision ?? null,
+    initialDraft,
+    disabled: submitting,
+    onSessionExpired,
+  });
 
   // Setelah simpan gagal, fokus pindah ke ringkasan galat di atas formulir.
   useEffect(() => {
@@ -164,7 +265,10 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
 
   function update<K extends FieldName>(field: K, value: FormValues[K]) {
     keyRef.current = null; // isi berubah: tindakan simpan baru dengan kunci baru
+    setDuplicatePrompt(null);
+    setDuplicateError(null);
     setValues((current) => ({ ...current, [field]: value }));
+    setChangeSeq((seq) => seq + 1);
   }
 
   function toggle(field: "marketing_channels" | "training_history", code: string) {
@@ -172,9 +276,9 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
     update(field, current.includes(code) ? current.filter((c) => c !== code) : [...current, code]);
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function submitForm(duplicateAck?: { candidate_ids: string[]; explanation: string }) {
     setFailure(null);
+    setDuplicateError(null);
     const found = validateForm(values, {
       requiredFields: options.required_submit_fields,
       annualSalesBands: options.annual_sales_bands.map((o) => o.code),
@@ -183,11 +287,16 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
     });
     setErrors(found as Record<string, string>);
     if (Object.keys(found).length > 0) {
-      setFailure({ message: "Periksa kembali isian yang ditandai.", conflict: false });
+      setDuplicatePrompt(null);
+      const validationMsg = "Periksa kembali isian yang ditandai.";
+      setFailure({ message: validationMsg, conflict: false });
+      showToast(validationMsg, "error", "Data belum tersimpan.");
       return;
     }
 
-    keyRef.current ??= newRequestKey();
+    // Pengiriman dengan duplicate_ack wajib memakai Idempotency-Key baru (contracts §3.4).
+    const requestKey = duplicateAck ? newRequestKey() : (keyRef.current ?? newRequestKey());
+    keyRef.current = requestKey;
     setSubmitting(true);
     try {
       const body: Record<string, unknown> = { ...toPayload(values) };
@@ -195,31 +304,70 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
         body.revision = business.revision;
         if (changeReason) body.change_reason = changeReason;
       }
+      if (draft.draftId) {
+        body.draft_id = draft.draftId;
+      }
+      if (duplicateAck) {
+        body.duplicate_ack = duplicateAck;
+      }
       const saved = await apiRequest<BusinessDetail>(business ? `/api/businesses/${business.id}` : "/api/businesses", {
         method: business ? "PUT" : "POST",
         body,
-        idempotencyKey: keyRef.current,
+        idempotencyKey: requestKey,
       });
       keyRef.current = null;
-      onSaved(saved, business ? `Perubahan tersimpan (revisi ${saved.revision}).` : "Data usaha tersimpan (revisi 1).");
+      setDuplicatePrompt(null);
+      onSaved(saved, business ? "Perubahan data usaha berhasil disimpan." : "Data usaha berhasil disimpan.");
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(Object.fromEntries(error.fields.map((f) => [f.field, f.message])));
-        setFailure({ message: error.message, conflict: error.kind === "REVISION_CONFLICT" });
+      if (error instanceof ApiError && error.kind === "UNAUTHENTICATED") {
+        onSessionExpired();
+      } else if (error instanceof ApiError && error.kind === "DUPLICATE_REVIEW_REQUIRED") {
+        keyRef.current = null;
+        setDuplicatePrompt({
+          message: error.message,
+          candidates: (error.candidates ?? []) as DuplicateCandidate[],
+        });
+        showToast("Ditemukan kemungkinan usaha duplikat. Periksa bagian bawah formulir.", "warning");
+      } else if (error instanceof ApiError) {
+        const dupField = error.fields.find((f) => f.field === "duplicate_ack.explanation");
+        if (dupField && duplicatePrompt) {
+          keyRef.current = null;
+          setDuplicateError(dupField.message);
+          showToast(dupField.message, "error", "Penjelasan duplikat diperlukan.");
+        } else {
+          setDuplicatePrompt(null);
+          setErrors(Object.fromEntries(error.fields.map((f) => [f.field, f.message])));
+          setFailure({ message: error.message, conflict: error.kind === "REVISION_CONFLICT" });
+          showToast(error.message, "error", "Data belum tersimpan.");
+        }
       } else {
-        setFailure({ message: "Terjadi kesalahan yang tidak terduga. Coba lagi.", conflict: false });
+        const unexpected = "Terjadi kesalahan yang tidak terduga. Coba lagi.";
+        setFailure({ message: unexpected, conflict: false });
+        showToast(unexpected, "error", "Data belum tersimpan.");
       }
     } finally {
       setSubmitting(false);
     }
   }
 
-  const text = (field: keyof typeof TEXT_LIMITS, label: string, multiline = false, hint?: string) => (
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    await submitForm();
+  }
+
+  const text = (
+    field: keyof typeof TEXT_LIMITS,
+    label: string,
+    multiline = false,
+    hint?: string,
+    placeholder?: string,
+  ) => (
     <Field id={field} label={label} required={required.has(field)} error={errors[field]} hint={hint}>
       {multiline ? (
         <textarea
           id={field}
           rows={3}
+          placeholder={placeholder}
           value={values[field]}
           onChange={(e) => update(field, e.target.value)}
           {...invalid(field)}
@@ -228,6 +376,7 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
         <input
           id={field}
           type="text"
+          placeholder={placeholder}
           value={values[field]}
           onChange={(e) => update(field, e.target.value)}
           {...invalid(field)}
@@ -374,7 +523,13 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
         "Usaha",
         <>
           {text("business_name", "Nama usaha")}
-          {text("business_type_raw", "Jenis usaha", false, "Tulis sesuai keterangan pelaku usaha.")}
+          {text(
+            "business_type_raw",
+            "Jenis usaha",
+            false,
+            "Tulis sesuai keterangan pelaku usaha.",
+            "Mis. Warung sembako, tenun ulos, bengkel motor, penjahit",
+          )}
           {text("main_product_description", "Deskripsi produk utama", true)}
           {numeric("years_operating", "Lama usaha (tahun)", "Bilangan bulat, mis. 3.")}
         </>,
@@ -434,28 +589,94 @@ function BusinessForm({ initial, business, options, villageLabel, districtLabel,
         </p>,
       )}
 
-      {business ? (
-        <Field id="change_reason" label="Alasan perubahan (opsional)" error={errors.change_reason}>
-          <select
-            id="change_reason"
-            value={changeReason}
-            onChange={(e) => {
-              keyRef.current = null;
-              setChangeReason(e.target.value);
-            }}
-            {...invalid("change_reason")}
-          >
-            <option value="">— tanpa alasan —</option>
-            {options.change_reasons.map((o) => (
-              <option key={o.code} value={o.code}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+      {business
+        ? group(
+            "Alasan perubahan",
+            <Field id="change_reason" label="Alasan perubahan (opsional)" error={errors.change_reason}>
+              <select
+                id="change_reason"
+                value={changeReason}
+                onChange={(e) => {
+                  keyRef.current = null;
+                  setChangeReason(e.target.value);
+                }}
+                {...invalid("change_reason")}
+              >
+                <option value="">— tanpa alasan —</option>
+                {options.change_reasons.map((o) => (
+                  <option key={o.code} value={o.code}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>,
+          )
+        : null}
+
+      {duplicatePrompt ? (
+        <DuplicateWarning
+          message={duplicatePrompt.message}
+          candidates={duplicatePrompt.candidates}
+          submitting={submitting}
+          serverError={duplicateError}
+          onCancel={() => {
+            setDuplicatePrompt(null);
+            setDuplicateError(null);
+          }}
+          onContinue={(explanation) =>
+            void submitForm({
+              candidate_ids: duplicatePrompt.candidates.map((c) => c.id),
+              explanation,
+            })
+          }
+        />
       ) : null}
 
-      <div className="actions form-actions">
+      <div className="draft-status card" role="status" aria-live="polite">
+        <div className="draft-status-row">
+          <span className="muted">
+            {!draft.online
+              ? "Koneksi terputus — simpan draf dijeda; isian tetap di halaman ini."
+              : draft.saving
+                ? "Menyimpan draf…"
+                : draft.savedAt
+                  ? `Draf tersimpan pada ${formatWib(draft.savedAt)} (revisi ${draft.draftRevision ?? 1}).`
+                  : "Draf belum disimpan."}
+          </span>
+          <button
+            type="button"
+            className="button-secondary"
+            disabled={!draft.online || draft.saving || draft.conflict || submitting}
+            onClick={() => {
+              void draft.saveDraft().then((ok) => {
+                if (ok) showToast("Draf berhasil disimpan.", "success");
+              });
+            }}
+          >
+            {draft.saving ? "Menyimpan draf…" : "Simpan draf"}
+          </button>
+        </div>
+        {draft.error ? (
+          <p className="field-error" role="alert">
+            {draft.error}{" "}
+            {draft.conflict ? <Link to="/draf">Buka daftar draf</Link> : null}
+          </p>
+        ) : null}
+        {draft.warnings.length > 0 ? (
+          <div className="notice-warning draft-warnings">
+            <strong>Peringatan draf (tidak menghalangi simpan draf):</strong>
+            <ul>
+              {draft.warnings.map((w) => (
+                <li key={w.field}>
+                  {FIELD_LABELS[w.field] ?? w.field}: {w.message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="actions form-actions card">
         <button type="submit" disabled={submitting}>
           {submitting ? "Menyimpan…" : "Simpan data"}
         </button>

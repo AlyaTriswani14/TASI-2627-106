@@ -14,7 +14,7 @@ from app.db import get_db
 from app.models.audit import REASON_LABELS, REASONS_BY_ACTION
 from app.models.users import User
 from app.models.wilayah import District, ReferenceVersion, Village
-from app.schemas.errors import AppError, FieldError
+from app.schemas.errors import AppError, FieldError, error_responses
 from app.services.validation import load_form_options
 from app.settings import get_settings
 
@@ -65,7 +65,7 @@ def _version_out(version: ReferenceVersion) -> VersionOut:
     )
 
 
-@router.get("/districts")
+@router.get("/districts", responses=error_responses(401, 503))
 def districts(
     _user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> DistrictsOut:
@@ -79,7 +79,7 @@ def districts(
     )
 
 
-@router.get("/villages")
+@router.get("/villages", responses=error_responses(401, 422, 503))
 def villages(
     district_code: str, _user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> VillagesOut:
@@ -135,7 +135,7 @@ def _reasons(action: str) -> list[OptionOut]:
 form_options_access = require_roles(OPERATOR, STAFF)
 
 
-@router.get("/form-options")
+@router.get("/form-options", responses=error_responses(401, 403))
 def form_options(_user: User = Depends(form_options_access)) -> FormOptionsOut:
     options = load_form_options()
     return FormOptionsOut(

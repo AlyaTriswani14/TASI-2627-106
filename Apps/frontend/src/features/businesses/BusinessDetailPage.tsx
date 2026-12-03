@@ -1,7 +1,8 @@
 // Detail UMKM (FR-008, US1, T061): nilai terkini, asal data, revisi, status, verifikasi terakhir
 // (WIB), label simulasi, tautan riwayat. Tombol ubah dan ubah status hanya untuk operator.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useToast } from "../../app/ToastProvider";
 import { PageHeader } from "../../components/PageHeader";
 import { SimulasiLabel } from "../../components/SimulasiLabel";
 import { StateView } from "../../components/StateView";
@@ -29,14 +30,23 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function BusinessDetailPage() {
   const { id = "" } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
   const { state: auth, onUnauthenticated } = useAuth();
   const isOperator = auth.status === "ready" && auth.user?.role === "OPERATOR_DESA";
   const formOptions = useFormOptions();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [showStatus, setShowStatus] = useState(false);
-  const [notice, setNotice] = useState<string | null>(
-    (location.state as { notice?: string } | null)?.notice ?? null,
-  );
+  const handledNoticeKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const pendingNotice = (location.state as { notice?: string } | null)?.notice;
+    if (pendingNotice && handledNoticeKeyRef.current !== location.key) {
+      handledNoticeKeyRef.current = location.key;
+      showToast(pendingNotice, "success");
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.key, location.pathname, location.state, navigate, showToast]);
 
   const fetchDetail = useCallback(() => {
     setLoad({ status: "loading" });
@@ -92,12 +102,6 @@ export function BusinessDetailPage() {
         }
       />
 
-      {notice ? (
-        <div className="alert alert-success" role="status">
-          <strong>Berhasil.</strong> {notice}
-        </div>
-      ) : null}
-
       {showStatus && options ? (
         <StatusDialog
           business={b}
@@ -107,7 +111,7 @@ export function BusinessDetailPage() {
           onChanged={(updated) => {
             setLoad({ status: "ready", business: updated });
             setShowStatus(false);
-            setNotice(`Status diubah menjadi ${STATUS_LABELS[updated.operational_status]} (revisi ${updated.revision}).`);
+            showToast(`Status diubah menjadi ${STATUS_LABELS[updated.operational_status]}.`, "success");
           }}
         />
       ) : null}
@@ -145,48 +149,61 @@ export function BusinessDetailPage() {
         <Link to={`/umkm/${b.id}/riwayat`}>Lihat riwayat perubahan</Link>
       </div>
 
-      <h2>Wilayah</h2>
-      <dl className="detail-list">
-        <Row label="Kecamatan">{b.district_name}</Row>
-        <Row label="Desa">{b.village_name}</Row>
-      </dl>
+      <section className="card detail-section">
+        <h2>Wilayah</h2>
+        <dl className="detail-list">
+          <Row label="Kecamatan">{b.district_name}</Row>
+          <Row label="Desa">{b.village_name}</Row>
+        </dl>
+      </section>
 
-      <h2>Identitas pengusaha</h2>
-      <dl className="detail-list">
-        <Row label="Nama pengusaha">{b.owner_name}</Row>
-        <Row label="NIK">{b.nik}</Row>
-        <Row label="Telepon">{b.phone}</Row>
-        <Row label="Alamat">{b.address}</Row>
-      </dl>
+      <section className="card detail-section">
+        <h2>Identitas pengusaha</h2>
+        <dl className="detail-list">
+          <Row label="Nama pengusaha">{b.owner_name}</Row>
+          <Row label="NIK">{b.nik}</Row>
+          <Row label="Telepon">{b.phone}</Row>
+          <Row label="Alamat">{b.address}</Row>
+        </dl>
+      </section>
 
-      <h2>Usaha</h2>
-      <dl className="detail-list">
-        <Row label="Nama usaha">{b.business_name}</Row>
-        <Row label="Jenis usaha (teks asli)">{b.business_type_raw}</Row>
-        <Row label="Deskripsi produk utama">{b.main_product_description}</Row>
-        <Row label="Lama usaha">{b.years_operating === null ? null : `${b.years_operating} tahun`}</Row>
-      </dl>
+      <section className="card detail-section">
+        <h2>Usaha</h2>
+        <dl className="detail-list">
+          <Row label="Nama usaha">{b.business_name}</Row>
+          <Row label="Jenis usaha (teks asli)">{b.business_type_raw}</Row>
+          <Row label="Deskripsi produk utama">{b.main_product_description}</Row>
+          <Row label="Lama usaha">{b.years_operating === null ? null : `${b.years_operating} tahun`}</Row>
+        </dl>
+      </section>
 
-      <h2>Ekonomi</h2>
-      <dl className="detail-list">
-        <Row label="Modal (bukan omzet)">{formatRupiah(b.capital_idr)}</Row>
-        <Row label="Kisaran penjualan tahunan">{label("annual_sales_bands", b.annual_sales_band)}</Row>
-      </dl>
+      <section className="card detail-section">
+        <h2>Ekonomi</h2>
+        <dl className="detail-list">
+          <Row label="Modal (bukan omzet)">{formatRupiah(b.capital_idr)}</Row>
+          <Row label="Kisaran penjualan tahunan">{label("annual_sales_bands", b.annual_sales_band)}</Row>
+        </dl>
+      </section>
 
-      <h2>Legalitas</h2>
-      <dl className="detail-list">
-        <Row label="Memiliki NIB">{formatYesNo(b.has_nib)}</Row>
-        <Row label="Nomor NIB">{b.nib}</Row>
-        <Row label="Memiliki PIRT">{formatYesNo(b.has_pirt)}</Row>
-        <Row label="Memiliki sertifikat halal">{formatYesNo(b.has_halal)}</Row>
-      </dl>
+      <section className="card detail-section">
+        <h2>Legalitas</h2>
+        <dl className="detail-list">
+          <Row label="Memiliki NIB">{formatYesNo(b.has_nib)}</Row>
+          <Row label="Nomor NIB">{b.nib}</Row>
+          <Row label="Memiliki PIRT">{formatYesNo(b.has_pirt)}</Row>
+          <Row label="Memiliki sertifikat halal">{formatYesNo(b.has_halal)}</Row>
+        </dl>
+      </section>
 
-      <h2>Pemasaran dan pembinaan</h2>
-      <dl className="detail-list">
-        <Row label="Saluran pemasaran">{labels("marketing_channels", b.marketing_channels)}</Row>
-        <Row label="Riwayat pelatihan">{labels("training_history", b.training_history)}</Row>
-      </dl>
-      <p className="muted">
+      <section className="card detail-section">
+        <h2>Pemasaran dan pembinaan</h2>
+        <dl className="detail-list">
+          <Row label="Saluran pemasaran">{labels("marketing_channels", b.marketing_channels)}</Row>
+          <Row label="Riwayat pelatihan">{labels("training_history", b.training_history)}</Row>
+        </dl>
+      </section>
+
+      <p className="card detail-footnote muted">
         Dicatat {formatWib(b.created_at)}; terakhir diubah {formatWib(b.updated_at)}.
       </p>
     </section>

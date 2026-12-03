@@ -125,3 +125,32 @@ class AppError(Exception):
         if self.candidates is not None:
             error["candidates"] = self.candidates
         return {"error": error}
+
+
+class ErrorBodySchema(BaseModel):
+    code: str
+    message: str
+    fields: list[FieldError] | None = None
+    candidates: list[dict[str, Any]] | None = None
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorBodySchema
+
+
+_STATUS_DESCRIPTIONS: dict[int, str] = {
+    401: "Belum masuk, sesi berakhir, atau kredensial salah",
+    403: "Peran tidak memiliki akses",
+    404: "Data tidak ditemukan atau di luar cakupan akses",
+    409: "Konflik revisi atau perlu peninjauan duplikat",
+    422: "Kesalahan validasi atau kunci idempotensi dipakai ulang",
+    503: "Layanan basis data tidak tersedia",
+}
+
+
+def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    """Daftar respons kesalahan kontrak untuk OpenAPI (KT-47, T099)."""
+    return {
+        status: {"model": ErrorEnvelope, "description": _STATUS_DESCRIPTIONS[status]}
+        for status in statuses
+    }

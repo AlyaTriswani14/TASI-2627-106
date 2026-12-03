@@ -15,6 +15,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     StrictBool,
     StrictInt,
@@ -23,6 +24,7 @@ from pydantic import (
     ValidationInfo,
     ValidatorFunctionWrapHandler,
     field_validator,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -97,6 +99,45 @@ class FieldMessageModel(StrictModel):
     """Model masukan yang mengganti galat Pydantic dengan pesan khusus isian."""
 
     FIELD_MESSAGES: ClassVar[dict[str, str]] = {}
+    MISSING_MESSAGES: ClassVar[dict[str, str]] = {}
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _missing_field_message(cls, value: Any, handler: Any) -> Any:
+        try:
+            return handler(value)
+        except ValidationError as exc:
+            if not cls.MISSING_MESSAGES:
+                raise
+            # KT-48: terjemahkan field wajib yang tidak dikirim ke pesan khusus isian.
+            updated = []
+            changed = False
+            for err in exc.errors():
+                loc = err.get("loc", ())
+                field = str(loc[0]) if loc else ""
+                if err.get("type") == "missing" and field in cls.MISSING_MESSAGES:
+                    changed = True
+                    updated.append(
+                        {
+                            "type": PydanticCustomError(
+                                FIELD_MESSAGE_TYPE, cls.MISSING_MESSAGES[field]
+                            ),
+                            "loc": loc,
+                            "input": err.get("input"),
+                        }
+                    )
+                else:
+                    updated.append(
+                        {
+                            "type": err["type"],
+                            "loc": loc,
+                            "msg": err["msg"],
+                            "input": err.get("input"),
+                        }
+                    )
+            if not changed:
+                raise
+            raise ValidationError.from_exception_data(cls.__name__, updated) from None
 
     @field_validator("*", mode="wrap")
     @classmethod
@@ -157,6 +198,9 @@ class BusinessUpdateInput(BusinessInput):
         "revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi.",
         "change_reason": "Alasan perubahan harus dipilih dari daftar, atau dikosongkan.",
     }
+    MISSING_MESSAGES: ClassVar[dict[str, str]] = {
+        "revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi.",
+    }
 
     revision: Annotated[StrictInt, Field(ge=1, le=MAX_INT32)]
     change_reason: ChangeReason | None = None
@@ -170,6 +214,7 @@ class StatusChangeInput(FieldMessageModel):
         "reason": "Pilih alasan perubahan status dari daftar.",
         "revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi.",
     }
+    MISSING_MESSAGES: ClassVar[dict[str, str]] = FIELD_MESSAGES
 
     operational_status: OperationalStatus
     reason: StatusReason
@@ -311,3 +356,66 @@ def detail(
         ),
         standardization=_standardization(business),
     )
+
+
+class AuditActor(BaseModel):
+    kind: str
+    id: uuid.UUID | None
+    display_name: str
+
+
+class AuditValueChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    field_label: str
+    old: Any = None
+    new: Any = None
+
+
+class AuditIdentityChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    field_label: str
+    identity: Literal[True]
+
+
+class AuditRedactedChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    field_label: str
+    redacted: Literal[True]
+
+
+AuditChange = AuditIdentityChange | AuditRedactedChange | AuditValueChange
+
+
+class AuditEventItem(BaseModel):
+    id: int
+    action: str
+    action_label: str
+    actor: AuditActor
+    occurred_at: datetime
+    revision_before: int | None
+    revision_after: int
+    changes: list[AuditChange]
+    reason: str | None
+    reason_label: str | None
+
+
+class AuditEventListOut(BaseModel):
+    items: list[AuditEventItem]
+
+
+class DuplicateCandidate(BaseModel):
+    id: uuid.UUID
+    business_name: str | None
+    owner_name: str | None
+    business_type_raw: str | None
+    match_reasons: list[str]
+
+
+class DuplicateCheckListOut(BaseModel):
+    items: list[DuplicateCandidate]

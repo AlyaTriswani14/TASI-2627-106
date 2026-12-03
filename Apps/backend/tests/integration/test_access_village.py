@@ -9,7 +9,9 @@ import uuid
 import pytest
 from sqlalchemy import func, select
 
+from app.models.audit import AuditEvent
 from app.models.businesses import Business
+from app.models.drafts import FormDraft
 from app.models.revisions import BusinessRevision
 from tests.conftest import (
     DISTRICT_1,
@@ -61,6 +63,8 @@ def _list_requests(w: World) -> list[tuple[str, dict]]:
         ("/api/businesses", {"q": OWNER_A}),
         ("/api/businesses", {"q": NIK_A}),
         (f"/api/businesses/{w.businesses.a_special.id}", {}),
+        (f"/api/businesses/{w.businesses.a_special.id}/audit-events", {}),
+        (f"/api/businesses/{w.businesses.a_special.id}/duplicate-checks", {}),
     ]
 
 
@@ -131,6 +135,36 @@ def test_operator_b_reads_own_detail(w: World, as_user) -> None:
     assert response.status_code == 200
 
 
+def test_operator_b_audit_events_of_village_a_identical_to_missing(w: World, as_user) -> None:
+    client = as_user(w.users.operator_b)
+    other_village = client.get(f"/api/businesses/{w.businesses.a_special.id}/audit-events")
+    missing = client.get(f"/api/businesses/{uuid.uuid4()}/audit-events")
+
+    for response in (other_village, missing):
+        assert response.status_code == 404
+        assert response.json() == NOT_FOUND
+    assert other_village.content == missing.content
+    assert other_village.headers["content-type"] == missing.headers["content-type"]
+    assert other_village.headers["content-length"] == missing.headers["content-length"]
+    assert OWNER_A not in other_village.text and NIK_A not in other_village.text
+
+
+def test_operator_b_duplicate_checks_of_village_a_identical_to_missing(
+    w: World, as_user
+) -> None:
+    client = as_user(w.users.operator_b)
+    other_village = client.get(f"/api/businesses/{w.businesses.a_special.id}/duplicate-checks")
+    missing = client.get(f"/api/businesses/{uuid.uuid4()}/duplicate-checks")
+
+    for response in (other_village, missing):
+        assert response.status_code == 404
+        assert response.json() == NOT_FOUND
+    assert other_village.content == missing.content
+    assert other_village.headers["content-type"] == missing.headers["content-type"]
+    assert other_village.headers["content-length"] == missing.headers["content-length"]
+    assert OWNER_A not in other_village.text and NIK_A not in other_village.text
+
+
 # --- Peran lain dan tanpa sesi ---------------------------------------------------------------
 
 
@@ -166,6 +200,13 @@ def test_staff_reads_all_villages(w: World, as_user) -> None:
         str(w.businesses.b.id)
     }
     assert client.get(f"/api/businesses/{w.businesses.a_special.id}").status_code == 200
+    assert (
+        client.get(f"/api/businesses/{w.businesses.a_special.id}/audit-events").status_code == 200
+    )
+    assert (
+        client.get(f"/api/businesses/{w.businesses.a_special.id}/duplicate-checks").status_code
+        == 200
+    )
 
 
 # --- Bentuk respons --------------------------------------------------------------------------
@@ -373,7 +414,145 @@ def test_operator_b_writes_own_village(w: World, as_user) -> None:
     assert created.status_code == 201, created.text
     put = client.put(
         f"/api/businesses/{w.businesses.b.id}",
-        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2) | {"revision": 1},
+        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2)
+        | {
+            "revision": 1,
+            "nik": "0999020101900099",
+            "owner_name": "Pengusaha Diperbarui B",
+            "business_name": "Usaha Diperbarui B",
+        },
         headers=_key(),
     )
     assert put.status_code == 200, put.text
+
+
+# --- Baris draf (T081; contracts §4) ---------------------------------------------------------
+
+
+def _create_draft_a(w: World, as_user) -> str:
+    resp = as_user(w.users.operator_a).post(
+        "/api/drafts",
+        json={
+            "values": {
+                "district_code": DISTRICT_1,
+                "village_code": VILLAGE_A,
+                "owner_name": OWNER_A,
+                "nik": NIK_A,
+                "business_name": BUSINESS_A,
+                "business_type_raw": "tenun",
+                "capital_idr": "1000000",
+            }
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["id"]
+
+
+def test_draft_access_matrix_cross_village_roles_and_session(w: World, as_user) -> None:
+    draft_id = _create_draft_a(w, as_user)
+
+    # Operator desa B atas draf operator A -> 404 identik UUID acak; daftar draf tidak memuatnya.
+    op_b = as_user(w.users.operator_b)
+    assert op_b.get("/api/drafts").json()["items"] == []
+    for method, body in (
+        ("GET", None),
+        ("PUT", {"values": {"business_name": "X"}, "revision": 1}),
+        ("DELETE", None),
+    ):
+        other = op_b.request(method, f"/api/drafts/{draft_id}", json=body)
+        missing = op_b.request(method, f"/api/drafts/{uuid.uuid4()}", json=body)
+        assert other.status_code == 404
+        assert other.content == missing.content
+
+    # POST/PUT bisnis oleh operator B memakai draft_id milik operator A (record/isi desa B) -> 404.
+    post_b = op_b.post(
+        "/api/businesses",
+        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2)
+        | {"draft_id": draft_id},
+        headers=_key(),
+    )
+    put_b = op_b.put(
+        f"/api/businesses/{w.businesses.b.id}",
+        json=_business_body(village_code=VILLAGE_B, district_code=DISTRICT_2)
+        | {"revision": 1, "draft_id": draft_id},
+        headers=_key(),
+    )
+    assert post_b.status_code == 404 and put_b.status_code == 404
+
+    # Operator tanpa desa, staf, pimpinan -> 403 pada semua endpoint draf dan POST/PUT draft_id.
+    for actor in ("operator_tanpa_desa", "staf", "pimpinan"):
+        client = as_user(getattr(w.users, actor))
+        assert client.get("/api/drafts").status_code == 403
+        assert (
+            client.post("/api/drafts", json={"values": {"business_name": "X"}}).status_code == 403
+        )
+        assert client.get(f"/api/drafts/{draft_id}").status_code == 403
+        assert (
+            client.put(f"/api/drafts/{draft_id}", json={"values": {}, "revision": 1}).status_code
+            == 403
+        )
+        assert client.delete(f"/api/drafts/{draft_id}").status_code == 403
+
+    # Tanpa sesi -> 401.
+    anon = as_user(None)
+    assert anon.get("/api/drafts").status_code == 401
+    assert anon.post("/api/drafts", json={"values": {}}).status_code == 401
+    assert anon.get(f"/api/drafts/{draft_id}").status_code == 401
+    assert (
+        anon.put(f"/api/drafts/{draft_id}", json={"values": {}, "revision": 1}).status_code == 401
+    )
+    assert anon.delete(f"/api/drafts/{draft_id}").status_code == 401
+
+    # Draf A tetap utuh.
+    assert as_user(w.users.operator_a).get(f"/api/drafts/{draft_id}").status_code == 200
+
+
+def test_draft_owner_isolation_within_same_village(w: World, as_user) -> None:
+    """Operator lain di desa yang sama (`operator_a2`) tetap mendapat 404 atas draf operator A."""
+    draft_id = _create_draft_a(w, as_user)
+    op_a2 = as_user(w.users.operator_a2)
+
+    assert op_a2.get("/api/drafts").json()["items"] == []
+    assert op_a2.get(f"/api/drafts/{draft_id}").status_code == 404
+    assert (
+        op_a2.put(
+            f"/api/drafts/{draft_id}",
+            json={"values": {"business_name": "Dibajak"}, "revision": 1},
+        ).status_code
+        == 404
+    )
+    assert op_a2.delete(f"/api/drafts/{draft_id}").status_code == 404
+
+    # POST dan PUT dengan isi/record desa A milik pemohon memakai draft_id milik operator A -> 404.
+    before_biz_count = w.session.scalar(select(func.count()).select_from(Business))
+    before_rev_count = w.session.scalar(select(func.count()).select_from(BusinessRevision))
+    before_audit_count = w.session.scalar(select(func.count()).select_from(AuditEvent))
+
+    post_a2 = op_a2.post(
+        "/api/businesses",
+        json=_business_body(village_code=VILLAGE_A, district_code=DISTRICT_1)
+        | {"draft_id": draft_id},
+        headers=_key(),
+    )
+    put_a2 = op_a2.put(
+        f"/api/businesses/{w.businesses.a.id}",
+        json=_business_body(village_code=VILLAGE_A, district_code=DISTRICT_1)
+        | {"revision": 1, "draft_id": draft_id},
+        headers=_key(),
+    )
+    assert post_a2.status_code == 404
+    assert put_a2.status_code == 404
+
+    # POST draf dengan business_id desa lain -> 404.
+    cross_biz_draft = op_a2.post(
+        "/api/drafts",
+        json={"business_id": str(w.businesses.b.id), "base_revision": 1, "values": {}},
+    )
+    assert cross_biz_draft.status_code == 404
+
+    # Draf operator A tetap utuh dan tidak ada usaha/revisi/audit baru.
+    w.session.expire_all()
+    assert w.session.get(FormDraft, uuid.UUID(draft_id)) is not None
+    assert w.session.scalar(select(func.count()).select_from(Business)) == before_biz_count
+    assert w.session.scalar(select(func.count()).select_from(BusinessRevision)) == before_rev_count
+    assert w.session.scalar(select(func.count()).select_from(AuditEvent)) == before_audit_count

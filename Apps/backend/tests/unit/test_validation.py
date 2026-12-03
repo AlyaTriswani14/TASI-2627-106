@@ -332,7 +332,15 @@ def test_update_change_reason_invalid(reason: str) -> None:
 
 def test_update_requires_revision() -> None:
     errors = errors_for(valid_input(), model=BusinessUpdateInput)
-    assert errors == {"revision": MSG_REQUIRED}
+    assert errors == {"revision": "Nomor revisi tidak sesuai. Muat ulang halaman lalu coba lagi."}
+
+
+def test_status_missing_reason_uses_field_message() -> None:
+    data, errors = parse_input(StatusChangeInput, {"operational_status": "BERHENTI", "revision": 1})
+    assert data is None
+    assert [(e.field, e.message) for e in errors] == [
+        ("reason", "Pilih alasan perubahan status dari daftar.")
+    ]
 
 
 @pytest.mark.parametrize(

@@ -25,6 +25,7 @@ from app.models.users import User
 from app.models.wilayah import District, ReferenceVersion, Village
 from app.services.audit import build_changes, record_event
 from app.services.businesses import snapshot
+from app.services.duplicates import normalize_name
 from app.settings import get_settings
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "seed_001.json"
@@ -55,13 +56,6 @@ class SeedError(Exception):
 
 def _id(key: str) -> uuid.UUID:
     return uuid.uuid5(NAMESPACE, key)
-
-
-def _norm(value: str | None) -> str | None:
-    # TODO(T074): fungsi sementara. Ganti dengan normalisasi di
-    # services/duplicates.py agar seed dan pencarian duplikat memakai aturan yang sama.
-    # Aturan saat ini: huruf kecil dan semua spasi dihapus (research R15).
-    return "".join(value.lower().split()) if value else None
 
 
 def load_seed_data(path: Path = SEED_FILE) -> dict:
@@ -121,7 +115,7 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
         business = Business(
             id=_id(item["key"]),
             **{f: item[f] for f in BUSINESS_FIELDS},
-            business_name_norm=_norm(item["business_name"]),
+            business_name_norm=normalize_name(item["business_name"]),
             data_origin="DATA_AWAL_SINTETIS",
             operational_status="AKTIF",
             revision=1,
@@ -132,7 +126,7 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
         identity = BusinessIdentity(
             business_id=business.id,
             **{f: item[f] for f in IDENTITY_FIELDS},
-            owner_name_norm=_norm(item["owner_name"]),
+            owner_name_norm=normalize_name(item["owner_name"]),
         )
         session.add(identity)
         session.flush()

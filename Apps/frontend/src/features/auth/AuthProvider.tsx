@@ -26,24 +26,32 @@ type AuthState =
 
 interface AuthContextValue {
   state: AuthState;
+  sessionExpired: boolean;
   reload: () => void;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Dipanggil halaman yang menerima 401 agar pengguna diarahkan ke /masuk. */
   onUnauthenticated: () => void;
+  /** Dipanggil saat formulir terbuka mengalami 401 agar dialog masuk ulang tampil tanpa menghapus isian. */
+  markSessionExpired: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const reload = useCallback(() => {
     setState({ status: "loading" });
     apiRequest<User>("/api/auth/me")
-      .then((user) => setState({ status: "ready", user }))
+      .then((user) => {
+        setSessionExpired(false);
+        setState({ status: "ready", user });
+      })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.kind === "UNAUTHENTICATED") {
+          setSessionExpired(false);
           setState({ status: "ready", user: null });
         } else {
           setState({
@@ -61,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: { username, password },
     });
+    setSessionExpired(false);
     setState({ status: "ready", user });
   }, []);
 
@@ -71,13 +80,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Sesi yang sudah berakhir tetap dianggap keluar; kegagalan lain dilaporkan.
       if (!(error instanceof ApiError && error.kind === "UNAUTHENTICATED")) throw error;
     }
+    setSessionExpired(false);
     setState({ status: "ready", user: null });
   }, []);
 
-  const onUnauthenticated = useCallback(() => setState({ status: "ready", user: null }), []);
+  const onUnauthenticated = useCallback(() => {
+    setSessionExpired(false);
+    setState({ status: "ready", user: null });
+  }, []);
+
+  const markSessionExpired = useCallback(() => setSessionExpired(true), []);
 
   return (
-    <AuthContext.Provider value={{ state, reload, login, logout, onUnauthenticated }}>
+    <AuthContext.Provider
+      value={{ state, sessionExpired, reload, login, logout, onUnauthenticated, markSessionExpired }}
+    >
       {children}
     </AuthContext.Provider>
   );

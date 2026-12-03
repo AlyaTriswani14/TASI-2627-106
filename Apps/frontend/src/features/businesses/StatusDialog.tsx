@@ -1,6 +1,7 @@
 // Ubah status operasional dengan alasan wajib dari daftar tertutup (FR-025, US3, T063).
 // Tanpa isian bebas; mengirim revisi yang sedang dilihat dan satu Idempotency-Key per tindakan.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useToast } from "../../app/ToastProvider";
 import { Field } from "../../components/Field";
 import { ApiError, apiRequest } from "../../lib/api";
 import { newRequestKey } from "../../lib/format";
@@ -15,6 +16,7 @@ interface StatusDialogProps {
 }
 
 export function StatusDialog({ business, options, onChanged, onClose, onUnauthenticated }: StatusDialogProps) {
+  const { showToast } = useToast();
   const [status, setStatus] = useState<OperationalStatus | "">("");
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -53,11 +55,14 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
       onChanged(updated);
     } catch (error) {
       if (!(error instanceof ApiError)) {
-        setMessage("Terjadi kesalahan yang tidak terduga. Coba lagi.");
+        const msg = "Terjadi kesalahan yang tidak terduga. Coba lagi.";
+        setMessage(msg);
+        showToast(msg, "error", "Status belum tersimpan.");
       } else {
         if (error.kind === "UNAUTHENTICATED") onUnauthenticated();
         setErrors(Object.fromEntries(error.fields.map((f) => [f.field, f.message])));
         setMessage(error.message);
+        showToast(error.message, "error", "Status belum tersimpan.");
       }
     } finally {
       setSubmitting(false);

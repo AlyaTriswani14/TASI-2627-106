@@ -8,7 +8,18 @@ import uuid
 
 import pytest
 
-from app.services.audit import AuditRuleError, build_changes, record_event, validate_reason
+from app.models.audit import AUDIT_ACTIONS, REASONS_BY_ACTION
+from app.services.audit import (
+    ACTION_LABELS,
+    FIELD_LABELS,
+    AuditRuleError,
+    action_label,
+    build_changes,
+    field_label,
+    format_changes,
+    record_event,
+    validate_reason,
+)
 
 PRIVACY_MARKERS = [
     "Pengusaha Contoh Uji Privasi",
@@ -202,3 +213,74 @@ def test_record_event_rejects_invalid_reason_without_writing() -> None:
             reason=None,
         )
     assert session.added == []
+
+
+def test_action_and_field_labels_are_indonesian() -> None:
+    assert set(ACTION_LABELS) == set(AUDIT_ACTIONS)
+    for action in AUDIT_ACTIONS:
+        assert action_label(action).strip()
+    assert set(REASONS_BY_ACTION) == set(AUDIT_ACTIONS)
+
+    known_fields = (
+        "district_code", "village_code", "owner_name", "nik", "phone", "address",
+        "business_name", "business_type_raw", "main_product_description",
+        "years_operating", "capital_idr", "annual_sales_band", "has_nib", "nib",
+        "has_pirt", "has_halal", "marketing_channels", "training_history",
+        "operational_status", "data_origin",
+    )
+    for name in known_fields:
+        assert name in FIELD_LABELS
+        assert field_label(name).strip()
+
+    # Field baru atau tak dikenal memakai label Bahasa Indonesia tanpa membocorkan nama kolom.
+    assert field_label("kolom_baru_tak_dikenal") == "Atribut lain"
+
+
+def test_format_changes_attaches_field_label_without_leaking_free_text() -> None:
+    marker = " ".join(PRIVACY_MARKERS)
+    after = dict(
+        BEFORE,
+        capital_idr=3_000_000,
+        owner_name=PRIVACY_MARKERS[0],
+        nik=PRIVACY_MARKERS[1],
+        phone=PRIVACY_MARKERS[2],
+        address=PRIVACY_MARKERS[3],
+        nib="0199999999999",
+        business_name=f"Usaha {marker}",
+        business_type_raw=marker,
+        main_product_description=marker,
+        explanation=f"Penjelasan bebas berisi {marker}",
+        kolom_baru=f"Kolom {marker}",
+    )
+    raw_changes = build_changes(BEFORE, after)
+    presented = format_changes(raw_changes)
+    by_field = {item["field"]: item for item in presented}
+
+    assert by_field["capital_idr"] == {
+        "field": "capital_idr",
+        "field_label": FIELD_LABELS["capital_idr"],
+        "old": 1_000_000,
+        "new": 3_000_000,
+    }
+    for identity_field in ("owner_name", "nik", "phone", "address"):
+        assert by_field[identity_field] == {
+            "field": identity_field,
+            "field_label": FIELD_LABELS[identity_field],
+            "identity": True,
+        }
+    for redacted_field in (
+        "nib",
+        "business_name",
+        "business_type_raw",
+        "main_product_description",
+        "explanation",
+        "kolom_baru",
+    ):
+        assert by_field[redacted_field]["redacted"] is True
+        assert by_field[redacted_field]["field_label"].strip()
+        assert "old" not in by_field[redacted_field]
+        assert "new" not in by_field[redacted_field]
+
+    dumped = json.dumps(presented, ensure_ascii=False)
+    for secret in (*PRIVACY_MARKERS, "0199999999999", "Penjelasan bebas", "Kolom "):
+        assert secret not in dumped

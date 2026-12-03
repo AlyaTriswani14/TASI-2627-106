@@ -21,8 +21,17 @@ def configure_engine(url: str) -> Engine:
     global _engine, _session_factory
     if _engine is not None:
         _engine.dispose()
+    connect_args: dict[str, int] = {}
+    if url.startswith("postgresql") and "connect_timeout=" not in url:
+        # Fail fast (~3 dtk) saat DB tidak aktif agar UI tidak terasa membeku terlalu lama.
+        connect_args["connect_timeout"] = 3
     # hide_parameters: parameter SQL (bisa berisi NIK/nama) tidak masuk pesan galat (FR-038).
-    _engine = create_engine(url, pool_pre_ping=True, hide_parameters=True)
+    _engine = create_engine(
+        url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        connect_args=connect_args,
+    )
     _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
     return _engine
 

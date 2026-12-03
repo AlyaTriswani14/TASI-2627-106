@@ -35,6 +35,19 @@ const UNAVAILABLE_MESSAGE =
   "Layanan tidak tersedia. Isian Anda belum tersimpan; coba lagi beberapa saat.";
 const UNKNOWN_MESSAGE = "Terjadi kesalahan yang tidak terduga. Coba lagi beberapa saat.";
 
+const networkListeners = new Set<(online: boolean) => void>();
+
+export function onNetworkStatus(listener: (online: boolean) => void): () => void {
+  networkListeners.add(listener);
+  return () => {
+    networkListeners.delete(listener);
+  };
+}
+
+function notifyNetwork(online: boolean) {
+  for (const listener of networkListeners) listener(online);
+}
+
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status: number | null;
@@ -104,9 +117,11 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
       signal: options.signal,
     });
   } catch {
+    notifyNetwork(false);
     throw new ApiError("NETWORK", NETWORK_MESSAGE, null);
   }
 
+  notifyNetwork(true);
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

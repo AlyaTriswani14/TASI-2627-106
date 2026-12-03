@@ -1,21 +1,22 @@
-import { useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router";
 import { ROLE_LABELS, useAuth } from "../features/auth/AuthProvider";
+import { ReloginDialog } from "../features/auth/ReloginDialog";
 import { ApiError } from "../lib/api";
+import { ConnectionBanner } from "./ConnectionBanner";
+import { useToast } from "./ToastProvider";
 
 export function Layout() {
   const { state, logout } = useAuth();
   const navigate = useNavigate();
-  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const { showToast } = useToast();
   const user = state.status === "ready" ? state.user : null;
 
   async function handleLogout() {
-    setLogoutError(null);
     try {
       await logout();
       navigate("/masuk", { replace: true });
     } catch (error) {
-      setLogoutError(error instanceof ApiError ? error.message : "Gagal keluar. Coba lagi.");
+      showToast(error instanceof ApiError ? error.message : "Gagal keluar. Coba lagi.", "error", "Gagal keluar.");
     }
   }
 
@@ -25,7 +26,7 @@ export function Layout() {
         <div className="app-header-inner">
           <div className="app-brand">
             {user ? (
-              <Link className="app-title" to="/umkm">
+              <Link className="app-title" to={user.role === "PIMPINAN" ? "/rekap" : "/umkm"}>
                 Pendataan UMKM
               </Link>
             ) : (
@@ -49,14 +50,11 @@ export function Layout() {
           ) : null}
         </div>
       </header>
-      {logoutError ? (
-        <p className="alert alert-error app-alert" role="alert">
-          {logoutError}
-        </p>
-      ) : null}
+      <ConnectionBanner />
       <main className="app-main">
         <Outlet />
       </main>
+      <ReloginDialog />
     </div>
   );
 }

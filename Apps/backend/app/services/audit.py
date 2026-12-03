@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.models.audit import (
     ACTOR_KINDS,
     AUDIT_ACTIONS,
+    REASON_LABELS,
     REASON_OPTIONAL_ACTIONS,
     REASONS_BY_ACTION,
     AuditEvent,
@@ -59,6 +60,84 @@ NOT_TRACKED = frozenset(
 )
 
 ACTOR_LABELS = {"SISTEM_DATA_AWAL": "sistem (data awal sintetis)"}
+
+# Label Bahasa Indonesia ditetapkan aplikasi dari kode (contracts/api.md §3.4).
+ACTION_LABELS: dict[str, str] = {
+    "BUSINESS_CREATED": "Pendataan baru",
+    "BUSINESS_UPDATED": "Perubahan data",
+    "STATUS_CHANGED": "Perubahan status",
+    "DUPLICATE_CONTINUED": "Lanjut setelah peringatan duplikat",
+}
+
+FIELD_LABELS: dict[str, str] = {
+    "district_code": "Kecamatan",
+    "village_code": "Desa",
+    "owner_name": "Nama pengusaha",
+    "nik": "NIK",
+    "phone": "Telepon",
+    "address": "Alamat",
+    "business_name": "Nama usaha",
+    "business_type_raw": "Jenis usaha",
+    "main_product_description": "Deskripsi produk utama",
+    "years_operating": "Lama usaha (tahun)",
+    "capital_idr": "Modal (bukan omzet)",
+    "annual_sales_band": "Kisaran penjualan tahunan",
+    "has_nib": "Memiliki NIB",
+    "nib": "Nomor NIB",
+    "has_pirt": "Memiliki PIRT",
+    "has_halal": "Memiliki sertifikat halal",
+    "marketing_channels": "Saluran pemasaran",
+    "training_history": "Riwayat pelatihan",
+    "operational_status": "Status operasional",
+    "data_origin": "Asal data",
+    "explanation": "Penjelasan duplikat",
+}
+
+
+def action_label(action: str) -> str:
+    return ACTION_LABELS.get(action, action)
+
+
+def field_label(field: str) -> str:
+    return FIELD_LABELS.get(field, "Atribut lain")
+
+
+def reason_label(reason: str | None) -> str | None:
+    if reason is None:
+        return None
+    return REASON_LABELS.get(reason, reason)
+
+
+def actor_info(actor_kind: str, actor_user_id: uuid.UUID | None, display_name: str | None) -> dict:
+    if actor_kind == "SISTEM_DATA_AWAL":
+        return {"kind": "SISTEM_DATA_AWAL", "id": None, "display_name": ACTOR_LABELS[actor_kind]}
+    return {
+        "kind": actor_kind,
+        "id": actor_user_id,
+        "display_name": display_name or "Pengguna",
+    }
+
+
+def format_changes(changes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Lengkapi setiap perubahan dengan `field_label` tanpa nilai di luar allowlist."""
+    formatted: list[dict[str, Any]] = []
+    for entry in changes:
+        field = str(entry["field"])
+        label = field_label(field)
+        if entry.get("identity"):
+            formatted.append({"field": field, "field_label": label, "identity": True})
+        elif entry.get("redacted") or field not in VALUE_ALLOWLIST:
+            formatted.append({"field": field, "field_label": label, "redacted": True})
+        else:
+            formatted.append(
+                {
+                    "field": field,
+                    "field_label": label,
+                    "old": entry.get("old"),
+                    "new": entry.get("new"),
+                }
+            )
+    return formatted
 
 
 class AuditRuleError(ValueError):

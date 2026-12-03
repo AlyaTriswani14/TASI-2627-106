@@ -22,6 +22,9 @@ from app.models.revisions import BusinessRevision
 from app.models.users import User
 from app.schemas.businesses import BusinessInput, BusinessUpdateInput, StatusChangeInput
 from app.schemas.errors import AppError, FieldError
+from app.services.audit import build_changes, record_event
+from app.services.drafts import load_owned_draft
+from app.services.duplicates import normalize_name, record_reviews, review_or_raise
 from app.services.validation import validate_business
 
 BUSINESS_INPUT_FIELDS = (
@@ -31,12 +34,6 @@ BUSINESS_INPUT_FIELDS = (
 )
 IDENTITY_INPUT_FIELDS = ("owner_name", "nik", "phone", "address")
 SAME_STATUS_MESSAGE = "Status baru sama dengan status sekarang."
-
-
-def normalize_name(value: str | None) -> str | None:
-    """Huruf kecil dan semua spasi dihapus (research R15, KT-17)."""
-    # TODO(T074): pindahkan ke services/duplicates.py bersama normalisasi seed.
-    return "".join(value.lower().split()) if value else None
 
 
 def _jsonable(value: Any) -> Any:
@@ -64,20 +61,29 @@ def _identity_values(data: BusinessInput) -> dict:
     return values
 
 
-def _record_revision(db: Session, business: Business, user: User) -> None:
+def _combined_snapshot(business: Business, identity: BusinessIdentity | None) -> dict:
+    combined = snapshot(business)
+    if identity is not None:
+        combined.update(snapshot(identity))
+    return combined
+
+
+def _record_revision(db: Session, business: Business, user: User) -> BusinessIdentity | None:
     db.flush()
     db.refresh(business)
     identity = db.get(BusinessIdentity, business.id)
-    db.refresh(identity)
+    if identity is not None:
+        db.refresh(identity)
     db.add(
         BusinessRevision(
             business_id=business.id,
             revision=business.revision,
             business_snapshot=snapshot(business),
-            identity_snapshot=snapshot(identity),
+            identity_snapshot=snapshot(identity) if identity is not None else {},
             created_by=user.id,
         )
     )
+    return identity
 
 
 def _conflict() -> AppError:
@@ -106,8 +112,19 @@ def _bump(db: Session, business: Business, expected_revision: int, user: User, *
         raise _conflict()
 
 
-def create_business(db: Session, user: User, data: BusinessInput) -> Business:
+def create_business(
+    db: Session, user: User, data: BusinessInput, *, commit: bool = True
+) -> Business:
+    draft = load_owned_draft(db, user, data.draft_id) if data.draft_id is not None else None
     validate_business(db, user, data)
+    acked_candidates = review_or_raise(
+        db,
+        village_code=data.village_code,
+        nik=data.nik,
+        owner_name=data.owner_name,
+        business_name=data.business_name,
+        duplicate_ack=data.duplicate_ack,
+    )
     now = func.now()
     business = Business(
         **_business_values(data),
@@ -121,15 +138,74 @@ def create_business(db: Session, user: User, data: BusinessInput) -> Business:
     db.add(business)
     db.flush()
     db.add(BusinessIdentity(business_id=business.id, **_identity_values(data)))
-    _record_revision(db, business, user)
-    db.commit()
+    identity = _record_revision(db, business, user)
+    record_event(
+        db,
+        business_id=business.id,
+        action="BUSINESS_CREATED",
+        actor_kind="PENGGUNA",
+        actor_user_id=user.id,
+        revision_before=None,
+        revision_after=business.revision,
+        changes=build_changes(None, _combined_snapshot(business, identity)),
+        reason="PENDATAAN_BARU",
+    )
+    if acked_candidates and data.duplicate_ack is not None:
+        record_reviews(
+            db,
+            business_id=business.id,
+            business_revision=business.revision,
+            user_id=user.id,
+            candidates=acked_candidates,
+            explanation=data.duplicate_ack.explanation,
+            revision_before=None,
+        )
+    if draft is not None:
+        db.delete(draft)
+    if commit:
+        db.commit()
     return business
 
 
 def update_business(
-    db: Session, user: User, business: Business, data: BusinessUpdateInput
+    db: Session, user: User, business: Business, data: BusinessUpdateInput, *, commit: bool = True
 ) -> Business:
+    draft = load_owned_draft(db, user, data.draft_id) if data.draft_id is not None else None
+    if draft is not None and draft.business_id is not None and draft.business_id != business.id:
+        raise AppError.not_found(reason="draf_usaha_lain")
     validate_business(db, user, data)
+    if data.revision != business.revision:
+        raise _conflict()
+    before_revision = business.revision
+    before_identity = db.get(BusinessIdentity, business.id)
+    before = _combined_snapshot(business, before_identity)
+    old_nik = before_identity.nik if before_identity else None
+    old_owner = before_identity.owner_name if before_identity else None
+    acked_candidates: list[dict] = []
+    if (
+        data.nik != old_nik
+        or data.owner_name != old_owner
+        or data.business_name != business.business_name
+    ):
+        acked_candidates = review_or_raise(
+            db,
+            village_code=data.village_code,
+            nik=data.nik,
+            owner_name=data.owner_name,
+            business_name=data.business_name,
+            duplicate_ack=data.duplicate_ack,
+            exclude_business_id=business.id,
+        )
+    elif data.duplicate_ack is not None and not data.duplicate_ack.explanation.strip():
+        review_or_raise(
+            db,
+            village_code=data.village_code,
+            nik=None,
+            owner_name=None,
+            business_name=None,
+            duplicate_ack=data.duplicate_ack,
+        )
+
     _bump(db, business, data.revision, user, **_business_values(data))
     db.execute(
         update(BusinessIdentity)
@@ -137,20 +213,61 @@ def update_business(
         .values(**_identity_values(data))
         .execution_options(synchronize_session=False)
     )
-    _record_revision(db, business, user)
-    db.commit()
+    identity = _record_revision(db, business, user)
+    record_event(
+        db,
+        business_id=business.id,
+        action="BUSINESS_UPDATED",
+        actor_kind="PENGGUNA",
+        actor_user_id=user.id,
+        revision_before=before_revision,
+        revision_after=business.revision,
+        changes=build_changes(before, _combined_snapshot(business, identity)),
+        reason=data.change_reason,
+    )
+    if acked_candidates and data.duplicate_ack is not None:
+        record_reviews(
+            db,
+            business_id=business.id,
+            business_revision=business.revision,
+            user_id=user.id,
+            candidates=acked_candidates,
+            explanation=data.duplicate_ack.explanation,
+            revision_before=before_revision,
+        )
+    if draft is not None:
+        db.delete(draft)
+    if commit:
+        db.commit()
     return business
 
 
 def change_status(
-    db: Session, user: User, business: Business, data: StatusChangeInput
+    db: Session, user: User, business: Business, data: StatusChangeInput, *, commit: bool = True
 ) -> Business:
     if data.operational_status == business.operational_status:
         raise AppError(
             "VALIDATION_ERROR",
             fields=[FieldError(field="operational_status", message=SAME_STATUS_MESSAGE)],
         )
+    before_revision = business.revision
+    old_status = business.operational_status
     _bump(db, business, data.revision, user, operational_status=data.operational_status)
     _record_revision(db, business, user)
-    db.commit()
+    record_event(
+        db,
+        business_id=business.id,
+        action="STATUS_CHANGED",
+        actor_kind="PENGGUNA",
+        actor_user_id=user.id,
+        revision_before=before_revision,
+        revision_after=business.revision,
+        changes=build_changes(
+            {"operational_status": old_status},
+            {"operational_status": business.operational_status},
+        ),
+        reason=data.reason,
+    )
+    if commit:
+        db.commit()
     return business

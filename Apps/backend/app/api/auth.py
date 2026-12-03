@@ -13,7 +13,7 @@ from app.auth.sessions import COOKIE_NAME, create_session, revoke_session
 from app.db import get_db
 from app.models.users import User
 from app.models.wilayah import District, Village
-from app.schemas.errors import AppError, StrictModel
+from app.schemas.errors import AppError, StrictModel, error_responses
 from app.settings import Settings, get_settings
 
 router = APIRouter(prefix="/api/auth")
@@ -70,7 +70,7 @@ def _verify_unknown_user(password: str) -> None:
     verify_password(_dummy_hash, password)
 
 
-@router.post("/login")
+@router.post("/login", responses=error_responses(401, 422, 503))
 def login(
     body: LoginInput,
     response: Response,
@@ -98,7 +98,7 @@ def login(
     return user_out(db, user)
 
 
-@router.post("/logout", status_code=204)
+@router.post("/logout", status_code=204, responses=error_responses(401))
 def logout(
     request: Request,
     _user: User = Depends(current_user),
@@ -114,6 +114,6 @@ def logout(
     return response
 
 
-@router.get("/me")
+@router.get("/me", responses=error_responses(401))
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> UserOut:
     return user_out(db, user)

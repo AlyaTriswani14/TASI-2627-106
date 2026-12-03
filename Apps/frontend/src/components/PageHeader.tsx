@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, back, description, actions }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <header className="page-header card page-header-card">
       {back ? (
         <Link className="back-link" to={back.to}>
           <span aria-hidden="true">←</span> {back.label}

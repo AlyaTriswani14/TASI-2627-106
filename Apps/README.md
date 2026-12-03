@@ -2,7 +2,7 @@
 
 Panduan pembangunan prototipe penelitian TASI-2627-106 untuk DKUKMPP Kabupaten Toba. Aplikasi membantu operator desa menghimpun data UMKM, memetakan jenis usaha ke KBLI 2025, dan menyerahkan keluaran yang perlu diperiksa kepada staf dinas.
 
-**Status 29 November 2026:** fitur 001 tahap T1 (Fase 1–2: kerangka, basis data, seed sintetis, masuk/keluar, peran, pembatasan desa untuk baca) sudah dibangun dan diuji lewat API. Formulir tambah/ubah, ubah status, audit, draf, dan halaman daftar/detail UMKM (T2) belum dibuat.
+**Status 3 Desember 2026:** fitur `001-fondasi-pendataan` (`T0`–`T2`, Fase 1–8) selesai dibangun dan diverifikasi secara otomatis (`pytest`, `ruff`, `typecheck`, `Vitest`, `Playwright` desktop & ponsel `390 px`, `OpenAPI`). Pengujian penerimaan manusia (`SC-002`) dan gladi manual peramban lengkap oleh pengguna dicatat terpisah di bawah.
 
 ## Dokumen kerja
 
@@ -110,4 +110,70 @@ Hasil 29 November 2026:
 
 Ini pengujian aplikasi, bukan evaluasi penelitian.
 
-Batas Fase 3: belum ada kejadian audit (T064–T069), penyimpanan kunci idempotensi (T070), peringatan duplikat (T072–T076), draf (Fase 6), dan halaman riwayat (`/umkm/:id/riwayat` masih "Halaman tidak ditemukan"). Pilihan formulir berlabel "contoh, menunggu konfirmasi dinas" dan atribut wajib "aturan sementara, menunggu keputusan dinas". Halaman daftar, detail, formulir, dan dialog status (T060–T063) diperiksa Julius di peramban pada desktop dan lebar 360 px (30 November 2026) mengikuti daftar pemeriksaan Fase 3: semua sesuai.
+Batas Fase 3 di atas kini sudah diselesaikan pada Fase 4–8 (3 Desember 2026): jejak audit `/umkm/:id/riwayat` (`GET /api/businesses/{id}/audit-events`), idempotensi kiriman `idempotency_keys`, peringatan duplikat dalam desa (`DUPLICATE_REVIEW_REQUIRED`, `GET /api/businesses/{id}/duplicate-checks`), draf server `/draf` (`GET/POST/PUT/DELETE /api/drafts`) + banner koneksi terputus + dialog masuk ulang, filter wilayah staf dinas, halaman pemberitahuan `/rekap` pimpinan, keselarasan OpenAPI + pesan field KT-47/KT-48, uji persistensi & `503`, serta perapian kotak komponen UI.
+
+## Status fitur 001 lengkap / titik henti T2 (3 Desember 2026)
+
+### Perintah yang sudah diverifikasi (PowerShell & Git Bash)
+
+Prasyarat: `uv` (`0.13.12`, mengelola Python `3.12`), Node.js `24.18`, serta basis data PostgreSQL 17 pada `127.0.0.1:5432` berisi `umkm` dan `umkm_test` (via `docker compose up -d db` dari `Apps/` **atau** PostgreSQL 17 lokal seperti Laragon PostgreSQL `17.12`). Salin `.env.example` menjadi `Apps/.env` lalu isi `POSTGRES_PASSWORD`, `SEED_DEMO_PASSWORD`, serta `DATABASE_URL`/`TEST_DATABASE_URL` memakai host `127.0.0.1`. Jangan commit `.env`.
+
+**PowerShell:**
+
+```powershell
+# Migrasi & seed (dari G:\TASI-2627-106\Apps\backend)
+uv sync
+uv run alembic upgrade head
+uv run python -m app.seed --reset
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Frontend (terminal kedua, dari G:\TASI-2627-106\Apps\frontend; huruf drive BESAR untuk Vitest KT-40)
+npm.cmd ci
+npm.cmd run dev   # buka http://localhost:5173/masuk
+
+# Uji & lint (dari masing-masing direktori)
+uv run ruff check .
+uv run pytest tests/unit
+uv run pytest tests/integration
+npm.cmd run typecheck
+npm.cmd run test
+npm.cmd run build
+npx.cmd playwright install chromium   # sekali
+npm.cmd run test:e2e
+```
+
+**Git Bash:**
+
+```bash
+# Dari Apps/backend
+uv sync && uv run alembic upgrade head && uv run python -m app.seed --reset
+uv run ruff check . && uv run pytest
+
+# Dari Apps/frontend (gunakan huruf drive besar, mis. /g/TASI-2627-106/Apps/frontend)
+npm run typecheck && npm run test && npm run build && npm run test:e2e
+```
+
+### Akun demo (tanpa kata sandi di repositori)
+
+Kata sandi keempat akun dibaca dari `SEED_DEMO_PASSWORD` di `Apps/.env` saat `uv run python -m app.seed --reset` dijalankan:
+
+| Akun | Peran | Desa | Akses pada T2 |
+| --- | --- | --- | --- |
+| `operator.desa.a` | Operator desa | Desa Contoh A | daftar, tambah, ubah, ubah status, riwayat audit, draf (`/draf`), duplikat desa A saja |
+| `operator.desa.b` | Operator desa | Desa Contoh B | sama seperti di atas, hanya untuk Desa Contoh B |
+| `staf.dinas` | Staf dinas | — | baca semua desa + filter Kecamatan/Desa, baca detail & riwayat audit; tanpa tombol tulis |
+| `pimpinan` | Pimpinan | — | hanya halaman pemberitahuan `/rekap`; akses usaha/draf/form-options ditolak `403` |
+
+### Hasil uji terverifikasi (3 Desember 2026)
+
+- `uv run ruff check .`: **lulus** (`All checks passed!`).
+- `uv run pytest` (Laragon PostgreSQL `17.12` pada `umkm_test`): **371/371 lulus** (`tests/unit` **161/161** termasuk `test_openapi_contract.py` & validasi `KT-48`; `tests/integration` **210/210** termasuk `test_access_village.py`, `test_audit.py`, `test_idempotency.py`, `test_duplicates.py`, `test_drafts.py`, `test_staff_leader.py`, `test_persistence.py`, `test_service_unavailable.py`, `test_log_privacy.py`).
+- `npm.cmd run typecheck`, `npm.cmd run test` (**62/62 lulus**, 4 berkas termasuk `viteProxyLog.test.ts` & `auditFormat.test.ts`), dan `npm.cmd run build` (118 modul): **lulus**.
+- `npm.cmd run test:e2e` (Playwright `chromium-1255`): **2/2 lulus** (`desktop` 12,1 dtk; `ponsel` `390 px` 7,3 dtk; 34,1 dtk total); `seed --reset` dijalankan ulang sesudahnya.
+- Pengaman mode & privasi: `APP_MODE=research` terbukti gagal saat startup (`ResearchModeError`); pemeriksaan `localStorage`/`sessionStorage`/`indexedDB` di `Apps/frontend/src` kosong; `grep` NIK 16 digit di luar `Apps/data/synthetic/` dan berkas uji hanya menemukan penanda sintetis `0999…`; log stdout/stderr backend (`test_log_privacy.py`) dan logger proksi Vite (`viteProxyLog.test.ts`) bersih dari query, token, dan identitas.
+
+### Batas tahap, SC-002, dan dependensi yang belum tersedia
+
+- **Batas tahap:** Seluruh data bersifat sintetis; status standardisasi masih `SIMULASI` (`"Simulasi — belum distandardisasi"`) tanpa kode KBLI atau model LLM/embedding; halaman `/rekap` hanya pemberitahuan menuju fitur 005. Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi RQ1–RQ3.
+- **SC-002 (uji peserta manusia):** **BELUM DIUJI** — Playwright (`34,1 dtk`) membuktikan kelengkapan alur otomatis, bukan durasi operator manusia. Pengukuran manusia terpisah (`< 300 dtk` pada desktop dan ponsel dengan 2 peserta non-RQ3) menunggu ketersediaan peserta (`quickstart.md §4.1`). Pemeriksaan manual DevTools Offline (`T089`) dan gladi manual penuh (`T098`) juga menunggu sesi uji manual oleh Julius.
+- **Dependensi yang belum tersedia (untuk tahap berikutnya):** referensi wilayah resmi Kemendagri (menggantikan desa contoh `99.99…`), kamus resmi KBLI 2025 (Peraturan BPS 7/2025 untuk Tahap T4), pedoman/glosarium KBLI dari DKUKMPP, pilihan model LLM/embedding hasil benchmarking, serta peserta uji penerimaan SC-002.
