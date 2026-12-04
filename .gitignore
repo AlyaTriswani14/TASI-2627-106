@@ -5,12 +5,16 @@
 # Referensi/Referensi-Proposal
 !Matriks-Sitasi.md
 !Jurnal.md
+# BMAD Method (hasil kerja agen)
+!_bmad-output/**/*.md
 Dokumen/Pembagian_Tugas
 Dokumen/catatan
 *.docx
 
 # Folder
 Referensi/versi-dilaporkan
+# PDF jurnal tambahan tidak dilacak Git (keputusan 24 Nov 2026)
+Referensi/Tambahan/
 # LaTeX build & auxiliary files (Dokumen/proposal dan laporan TA lain)
 *.aux
 *.bbl
@@ -30,3 +34,45 @@ Referensi/versi-dilaporkan
 *.toc
 *.vrb
 *.zip
+
+# Data dinas dan data pribadi (workbook sudah di luar repo; pola tetap dipasang)
+DATABASE UMKM*
+**/data/raw/
+**/data/private/
+**/data/reference-local/
+ScribeWawancara/*
+!ScribeWawancara/.gitkeep
+Dokumen/surat/
+# Workbook dinas di Apps/dataset/ (ada di origin/main sejak 25 Nov 2026; isi tidak dibuka)
+Apps/dataset/
+**/*umkm*.xlsx
+**/*[Uu][Mm][Kk][Mm]*.[Xx][Ll][Ss][Xx]
+# Rahasia dan pengaturan pribadi
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude/settings.local.json
+# Skill BMAD tidak dipakai di repo ini
+.claude/skills/bmad-*/
+# PDF naskah seminar proposal tidak di-commit (keputusan 29 Nov 2026)
+Dokumen/proposal/TASI-2627-106-Dokumen_Seminar_Proposal.pdf
+
+# Skill BMAD versi Codex tidak dipakai di repo ini
+.agents/skills/bmad-*/
+.agents/skills/bmad-manifest.json
+.agents/skills/customize.toml
+
+# Konfigurasi agent (lokal saja, keputusan 29 Nov 2026)
+/CLAUDE.md
+CLAUDE.local.md
+.claude/
+.agents/
+.specify/
+specs/
+Apps/AGENTS.md
+Apps/docs/PANDUAN_PENGGUNAAN.md
+Apps/docs/PROMPT_PENGERJAAN.md
+Apps/docs/AUDIT_KONFIGURASI.md
+Apps/docs/LOG_SESI_AGENT.md
+Apps/docs/PANDUAN_IMPLEMENTASI_AGENT.md

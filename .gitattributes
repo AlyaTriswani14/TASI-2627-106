@@ -1,0 +1,3 @@
+# Akhir baris LF untuk semua berkas teks di repositori, juga di Windows (mengalahkan core.autocrlf).
+# Berkas biner (PDF, gambar, xlsx) dikenali otomatis oleh text=auto dan tidak diubah.
+* text=auto eol=lf

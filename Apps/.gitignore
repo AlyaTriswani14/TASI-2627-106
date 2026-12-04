@@ -1,0 +1,26 @@
+# Izinkan dokumentasi desain meskipun root mengabaikan *.md.
+# Dokumen konfigurasi agent di docs/ tetap lokal (lihat blok di .gitignore root).
+!docs/KEPUTUSAN_TEKNIS.md
+
+# Rahasia, data kerja, dan artefak lokal.
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+data/raw/
+data/private/
+data/processed/
+data/reference-local/
+data/exports/
+experiments/artifacts/
+logs/
+*.log
+
