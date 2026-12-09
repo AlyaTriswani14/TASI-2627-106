@@ -1,7 +1,7 @@
 {
   "version": "contoh-2026-11",
   "status": "contoh, menunggu konfirmasi dinas",
-  "note": "Pilihan netral untuk prototipe (research R12, KT-14). Tidak dipakai untuk menentukan skala usaha. Ganti setelah daftar resmi dinas diterima.",
+  "note": "Pilihan netral untuk prototipe (research R12, KT-14). Rentang kisaran untuk skala ada di aturan `pp7-2021-v1` (contoh). Ganti setelah daftar resmi dinas diterima.",
   "annual_sales_bands": [
     {"code": "S1", "label": "Kurang dari Rp25 juta per tahun"},
     {"code": "S2", "label": "Rp25 juta sampai kurang dari Rp100 juta per tahun"},

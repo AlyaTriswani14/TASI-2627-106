@@ -15,15 +15,18 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.auth.access import load_business, scope_businesses
+from app.auth.access import load_business, require_staff, scope_businesses
 from app.auth.dependencies import OPERATOR, STAFF, require_roles
 from app.db import get_db
 from app.models.audit import AuditEvent
 from app.models.businesses import Business
 from app.models.identity import BusinessIdentity
+from app.models.imports import ImportBatch, ImportRow
+from app.models.rules import RuleVersion
 from app.models.users import User
 from app.models.wilayah import District, Village
 from app.schemas.businesses import (
+    ActorRef,
     AuditActor,
     AuditChange,
     AuditEventItem,
@@ -37,15 +40,21 @@ from app.schemas.businesses import (
     BusinessUpdateInput,
     DuplicateCandidate,
     DuplicateCheckListOut,
+    ImportProvenance,
+    ImportProvenanceStaff,
     StatusChangeInput,
     detail,
     list_item,
 )
 from app.schemas.errors import error_responses
+from app.schemas.imports import ImportSourceOut
+from app.schemas.scale import ScaleResult, stored_scale
 from app.services import audit as audit_service
 from app.services import businesses as service
 from app.services import duplicates as duplicates_service
 from app.services import idempotency
+from app.services.imports import batches as imports_service
+from app.services.quality.findings import finding_message
 
 router = APIRouter(prefix="/api/businesses")
 
@@ -70,12 +79,52 @@ def _base_query():
     )
 
 
-def _detail_response(db: Session, business_id: uuid.UUID) -> BusinessDetail:
+def _provenance(db: Session, business: Business, user: User):
+    """Asal impor sesuai peran (contracts 002 §2): rincian batch hanya untuk staf."""
+    if business.data_origin != "IMPOR" or business.import_row_id is None:
+        return None
+    row = db.get(ImportRow, business.import_row_id)
+    batch = db.get(ImportBatch, business.import_batch_id)
+    base = {
+        "imported_at": batch.committed_at or business.created_at,
+        "row_number": row.row_number,
+        "incomplete": business.import_incomplete,
+        "findings": [
+            {"field": f["field"], "code": f["code"], "message": finding_message(f["code"])}
+            for f in row.findings or []
+        ],
+    }
+    if user.role != STAFF:
+        return ImportProvenance(**base)
+    importer = db.get(User, batch.committed_by) if batch.committed_by else None
+    return ImportProvenanceStaff(
+        **base,
+        batch_id=batch.id,
+        sheet_name=batch.sheet_name,
+        file_name=batch.file_name,
+        imported_by=(
+            ActorRef(id=importer.id, display_name=importer.display_name) if importer else None
+        ),
+    )
+
+
+def _scale(db: Session, business: Business) -> ScaleResult | None:
+    """ScaleResult dari kolom tersimpan; versi aturan dibaca lewat identity map sesi."""
+    rule_id = business.scale_rule_version_id
+    return stored_scale(business, db.get(RuleVersion, rule_id) if rule_id else None)
+
+
+def _detail_response(db: Session, business_id: uuid.UUID, user: User) -> BusinessDetail:
     business, identity, village_name, district_name = db.execute(
         _base_query().where(Business.id == business_id)
     ).one()
     verifier = db.get(User, business.verified_by) if business.verified_by else None
-    return detail(business, identity, village_name, district_name, verifier)
+    return detail(
+        business, identity, village_name, district_name, verifier,
+        provenance=_provenance(db, business, user),
+        capital_source_text=business.capital_source_text if user.role == STAFF else None,
+        scale=_scale(db, business),
+    )
 
 
 def _writable_business(
@@ -92,6 +141,7 @@ def list_businesses(
     status: Literal["AKTIF", "BERHENTI", "PINDAH"] | None = None,
     district_code: str | None = None,
     village_code: str | None = None,
+    data_origin: Literal["ISIAN_FORMULIR", "DATA_AWAL_SINTETIS", "IMPOR"] | None = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     user: User = Depends(read_access),
@@ -111,6 +161,8 @@ def list_businesses(
         )
     if status:
         stmt = stmt.where(Business.operational_status == status)
+    if data_origin:
+        stmt = stmt.where(Business.data_origin == data_origin)
     # Filter wilayah hanya untuk staf; operator selalu dibatasi pada desanya.
     if user.role == STAFF:
         if district_code:
@@ -125,7 +177,10 @@ def list_businesses(
         .offset((page - 1) * page_size)
     ).all()
     return BusinessListOut(
-        items=[list_item(*row) for row in rows], page=page, page_size=page_size, total=total or 0
+        items=[list_item(*row, scale=_scale(db, row[0])) for row in rows],
+        page=page,
+        page_size=page_size,
+        total=total or 0,
     )
 
 
@@ -136,7 +191,7 @@ def get_business(
     db: Session = Depends(get_db),
 ) -> BusinessDetail:
     business = load_business(db, user, business_id, write=False)
-    return _detail_response(db, business.id)
+    return _detail_response(db, business.id, user)
 
 
 @router.post("", status_code=201, responses=error_responses(401, 403, 409, 422, 503))
@@ -158,7 +213,7 @@ def create_business(
     )
     response.status_code = status_code
     loaded = load_business(db, user, business_id, write=False)
-    return _detail_response(db, loaded.id)
+    return _detail_response(db, loaded.id, user)
 
 
 @router.put("/{business_id}", responses=error_responses(401, 403, 404, 409, 422, 503))
@@ -180,7 +235,7 @@ def update_business(
         action=lambda: service.update_business(db, user, business, payload, commit=False),
     )
     response.status_code = status_code
-    return _detail_response(db, business_id)
+    return _detail_response(db, business_id, user)
 
 
 @router.post("/{business_id}/status", responses=error_responses(401, 403, 404, 409, 422, 503))
@@ -202,7 +257,7 @@ def change_status(
         action=lambda: service.change_status(db, user, business, payload, commit=False),
     )
     response.status_code = status_code
-    return _detail_response(db, business_id)
+    return _detail_response(db, business_id, user)
 
 
 def _to_audit_change(entry: dict) -> AuditChange:
@@ -265,3 +320,13 @@ def get_duplicate_checks(
         exclude_business_id=business.id,
     )
     return DuplicateCheckListOut(items=[DuplicateCandidate(**c) for c in candidates])
+
+
+@router.get("/{business_id}/import-source", responses=error_responses(401, 403, 404, 422))
+def get_import_source(
+    business_id: uuid.UUID,
+    _user: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+) -> ImportSourceOut:
+    """Nilai sumber baris impor (contracts 002 §3.2, FR-014, FR-030): hanya staf dinas."""
+    return imports_service.import_source(db, business_id)

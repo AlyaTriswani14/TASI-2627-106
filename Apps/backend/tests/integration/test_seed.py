@@ -172,3 +172,42 @@ def test_main_exits_with_message_without_password(
 def test_seed_without_reset_refuses_existing_data(seeded: Session) -> None:
     with pytest.raises(seed_module.SeedError, match="--reset"):
         seed_module.seed(seeded, SEED_PASSWORD, reset=False)
+
+
+def test_seed_fills_identity_keys_fitur_002(seeded: Session) -> None:
+    """Fitur 002 T025: kunci identitas usaha contoh terisi (R10)."""
+    from app.services.quality.identity_keys import identity_key
+
+    rows = seeded.execute(
+        select(Business.business_type_raw, Business.business_type_key,
+               BusinessIdentity.owner_name, BusinessIdentity.owner_name_key)
+        .join(BusinessIdentity, BusinessIdentity.business_id == Business.id)
+    ).all()
+    assert rows
+    for type_raw, type_key, owner, owner_key in rows:
+        assert type_key == identity_key(type_raw)
+        assert owner_key == identity_key(owner)
+
+
+def test_reset_clears_import_tables_but_keeps_rules(seeded: Session) -> None:
+    """Fitur 002 T025: --reset mengosongkan tabel impor; rule_versions tidak dikosongkan."""
+    for table in ("import_batches", "import_source_files", "import_rows",
+                  "duplicate_staff_markings"):
+        assert table in seed_module.RESET_TABLES
+    assert "rule_versions" not in seed_module.RESET_TABLES
+    staff_id = seeded.scalar(select(User.id).where(User.role == "STAF_DINAS"))
+    seeded.execute(
+        text(
+            "INSERT INTO import_batches (id, status, file_sha256, file_size, sheets, "
+            "uploaded_by) VALUES (gen_random_uuid(), 'UNGGAHAN', repeat('a', 64), 1, "
+            "'[]'::jsonb, :u)"
+        ),
+        {"u": staff_id},
+    )
+    seeded.commit()
+    _run(seeded)
+    assert seeded.scalar(text("SELECT count(*) FROM import_batches")) == 0
+    # Versi bawaan migrasi 0006 tetap ada. Jumlah persis tidak diperiksa karena uji pergantian versi
+    # (test_scale_persistence, T086) menyisipkan versi uji yang tidak dapat dihapus (trigger 0006).
+    labels = set(seeded.scalars(text("SELECT version_label FROM rule_versions")))
+    assert {"pp7-2021-v1", "modal-v1"} <= labels

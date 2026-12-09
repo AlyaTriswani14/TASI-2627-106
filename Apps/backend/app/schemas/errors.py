@@ -34,6 +34,31 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
         422,
         "Permintaan tidak dapat diproses. Muat ulang halaman lalu coba lagi.",
     ),
+    # Fitur 002 (contracts 002 §1). Pesan tidak pernah memuat nama berkas, sheet, header, atau
+    # nilai sel.
+    "FILE_REJECTED": (422, "Berkas tidak dapat diimpor."),
+    "FILE_TOO_LARGE": (413, "Ukuran berkas melebihi 10 MB."),
+    "REIMPORT_CONFIRMATION_REQUIRED": (409, "Berkas dan sheet ini sudah pernah diimpor."),
+    "ROWS_UNRESOLVED": (
+        409,
+        "Masih ada baris bermasalah. Perbaiki atau kecualikan sebelum konfirmasi.",
+    ),
+    "BATCH_STATE_CONFLICT": (409, "Status impor sudah berubah. Muat ulang halaman."),
+}
+
+# Pesan tambahan per alasan penolakan berkas (`FILE_REJECTED.reason`).
+FILE_REJECTED_MESSAGES = {
+    "BUKAN_XLSX": "Berkas bukan berkas Excel .xlsx.",
+    "RUSAK": "Berkas rusak atau tidak lengkap.",
+    "TERLINDUNGI_ATAU_XLS": (
+        "Berkas terlindungi kata sandi atau berformat .xls lama. Simpan ulang sebagai .xlsx tanpa "
+        "kata sandi."
+    ),
+    "TIDAK_AMAN": "Struktur berkas tidak aman untuk dibaca.",
+    "TANPA_DATA": "Tidak ada sheet yang berisi data.",
+    "TERLALU_BANYAK_BARIS": (
+        "Sheet berisi lebih dari 5.000 baris. Pecah berkas menjadi beberapa bagian."
+    ),
 }
 
 # ACCESS_DENIED karena objek tidak ada atau di luar cakupan desa: respons identik (404).
@@ -103,6 +128,7 @@ class AppError(Exception):
         fields: list[FieldError] | None = None,
         candidates: list[dict] | None = None,
         reason: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         default_status, default_message = ERROR_CODES[code]
         self.code = code
@@ -112,6 +138,9 @@ class AppError(Exception):
         self.candidates = candidates
         # Alasan penolakan untuk log operasional saja; tidak pernah masuk respons (FR-029a).
         self.reason = reason
+        # Atribut tambahan amplop (fitur 002): `reason` berkas, `row_numbers`, `total`,
+        # `previous_batch`. Tidak pernah memuat nilai sel atau nama berkas.
+        self.extra = extra or {}
         super().__init__(code)
 
     @classmethod
@@ -124,7 +153,14 @@ class AppError(Exception):
             error["fields"] = [f.model_dump() for f in self.fields]
         if self.candidates is not None:
             error["candidates"] = self.candidates
+        error.update(self.extra)
         return {"error": error}
+
+    @classmethod
+    def file_rejected(cls, reason: str) -> "AppError":
+        base = ERROR_CODES["FILE_REJECTED"][1]
+        return cls("FILE_REJECTED", message=f"{base} {FILE_REJECTED_MESSAGES[reason]}",
+                   extra={"reason": reason})
 
 
 class ErrorBodySchema(BaseModel):
@@ -132,6 +168,11 @@ class ErrorBodySchema(BaseModel):
     message: str
     fields: list[FieldError] | None = None
     candidates: list[dict[str, Any]] | None = None
+    # Fitur 002 (contracts 002 §1).
+    reason: str | None = None
+    row_numbers: list[int] | None = None
+    total: int | None = None
+    previous_batch: dict[str, Any] | None = None
 
 
 class ErrorEnvelope(BaseModel):
@@ -142,8 +183,9 @@ _STATUS_DESCRIPTIONS: dict[int, str] = {
     401: "Belum masuk, sesi berakhir, atau kredensial salah",
     403: "Peran tidak memiliki akses",
     404: "Data tidak ditemukan atau di luar cakupan akses",
-    409: "Konflik revisi atau perlu peninjauan duplikat",
-    422: "Kesalahan validasi atau kunci idempotensi dipakai ulang",
+    409: "Konflik revisi, perlu peninjauan duplikat, atau status impor berubah",
+    413: "Ukuran berkas melebihi 10 MB",
+    422: "Kesalahan validasi, berkas ditolak, atau kunci idempotensi dipakai ulang",
     503: "Layanan basis data tidak tersedia",
 }
 

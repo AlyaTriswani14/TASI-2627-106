@@ -33,6 +33,7 @@ from app.models.businesses import OPERATIONAL_STATUSES, Business
 from app.models.identity import BusinessIdentity
 from app.models.users import User
 from app.schemas.errors import FIELD_MESSAGE_TYPE, StrictModel
+from app.schemas.scale import ScaleResult
 from app.settings import STANDARDIZATION
 
 # Kode tertutup diambil dari definisi tunggal model (KT-36), tidak disalin.
@@ -223,6 +224,7 @@ class StatusChangeInput(FieldMessageModel):
 DATA_ORIGIN_LABELS = {
     "ISIAN_FORMULIR": "Isian formulir",
     "DATA_AWAL_SINTETIS": "Data awal sintetis",
+    "IMPOR": "Impor",
 }
 _STANDARDIZATION_LABELS = {STANDARDIZATION["status"]: STANDARDIZATION["label"]}
 
@@ -248,6 +250,12 @@ class BusinessListItem(BaseModel):
     revision: int
     last_verified_at: datetime | None
     standardization: Standardization
+    # Fitur 002 (contracts 002 §3.2).
+    data_origin: str
+    data_origin_label: str
+    import_incomplete: bool
+    # Skala per kriteria (contracts 002 §2); null hanya sebelum `recompute_scale` pertama.
+    scale: ScaleResult | None = None
 
 
 class BusinessListOut(BaseModel):
@@ -288,6 +296,43 @@ class BusinessDetail(BaseModel):
     last_verified_at: datetime | None
     verified_by: ActorRef | None
     standardization: Standardization
+    # Fitur 002 (contracts 002 §2): asal modal, teks sumber modal (hanya staf; null untuk
+    # operator), dan asal impor sesuai peran (null bila bukan hasil impor).
+    capital_origin: str | None = None
+    capital_source_text: str | None = None
+    scale: ScaleResult | None = None
+    import_: "ImportProvenanceStaff | ImportProvenance | None" = Field(
+        default=None, alias="import"
+    )
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class ProvenanceFinding(BaseModel):
+    field: str
+    code: str
+    message: str
+
+
+class ImportProvenance(BaseModel):
+    """Bagian asal impor yang boleh dibaca operator desa."""
+
+    imported_at: datetime
+    row_number: int
+    incomplete: bool
+    findings: list[ProvenanceFinding]
+
+
+class ImportProvenanceStaff(ImportProvenance):
+    """Rincian batch tambahan untuk staf dinas."""
+
+    batch_id: uuid.UUID
+    sheet_name: str | None
+    file_name: str | None
+    imported_by: ActorRef | None
+
+
+BusinessDetail.model_rebuild()
 
 
 def _standardization(business: Business) -> Standardization:
@@ -300,6 +345,8 @@ def list_item(
     identity: BusinessIdentity | None,
     village_name: str,
     district_name: str,
+    *,
+    scale: ScaleResult | None = None,
 ) -> BusinessListItem:
     return BusinessListItem(
         id=business.id,
@@ -312,6 +359,10 @@ def list_item(
         revision=business.revision,
         last_verified_at=business.last_verified_at,
         standardization=_standardization(business),
+        data_origin=business.data_origin,
+        data_origin_label=DATA_ORIGIN_LABELS[business.data_origin],
+        import_incomplete=business.import_incomplete,
+        scale=scale,
     )
 
 
@@ -321,6 +372,10 @@ def detail(
     village_name: str,
     district_name: str,
     verifier: User | None,
+    *,
+    provenance: "ImportProvenance | None" = None,
+    capital_source_text: str | None = None,
+    scale: ScaleResult | None = None,
 ) -> BusinessDetail:
     return BusinessDetail(
         id=business.id,
@@ -355,6 +410,10 @@ def detail(
             ActorRef(id=verifier.id, display_name=verifier.display_name) if verifier else None
         ),
         standardization=_standardization(business),
+        capital_origin=business.capital_origin,
+        capital_source_text=capital_source_text,
+        scale=scale,
+        import_=provenance,
     )
 
 

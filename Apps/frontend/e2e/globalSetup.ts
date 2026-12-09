@@ -45,7 +45,8 @@ export function resolveUvBin(): string {
   return "uv";
 }
 
-export default function globalSetup() {
+/** Seed ulang data sintetis (dipakai globalSetup dan uji impor per proyek, T107). */
+export function resetSeed() {
   const password = resolveSeedPassword();
   const uv = resolveUvBin();
   execFileSync(uv, ["run", "python", "-m", "app.seed", "--reset"], {
@@ -53,4 +54,8 @@ export default function globalSetup() {
     env: { ...process.env, SEED_DEMO_PASSWORD: password },
     stdio: "inherit",
   });
+}
+
+export default function globalSetup() {
+  resetSeed();
 }

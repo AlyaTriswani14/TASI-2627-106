@@ -7,6 +7,13 @@ verifikasi, lalu commit sebelum respons dibentuk (KT-32). Konflik revisi memakai
 `UPDATE ... WHERE id = ? AND revision = ?`; nol baris berarti `REVISION_CONFLICT`.
 
 Audit (T068), idempotensi (T070), duplikat (T075), dan draf (T084) ditambahkan pada fase berikutnya.
+
+Fitur 002 (T024, R10, R15): penyimpanan formulir mengisi `business_type_key` dan `owner_name_key`
+(`identity_key`), `capital_origin = 'ISIAN'` bila modal diisi/berubah lewat formulir, dan
+`import_incomplete = false` pada PUT. Aturan duplikat formulir dan kolom `*_norm` tidak berubah.
+Skala per kriteria (T088, R14) dihitung dari aturan `SKALA_USAHA` aktif pada setiap tambah/ubah
+sebelum revisi dicatat, sehingga snapshot revisi memuat skala saat itu. Ubah status tidak
+menghitung ulang karena modal dan kisaran tidak berubah.
 """
 
 import uuid
@@ -25,6 +32,9 @@ from app.schemas.errors import AppError, FieldError
 from app.services.audit import build_changes, record_event
 from app.services.drafts import load_owned_draft
 from app.services.duplicates import normalize_name, record_reviews, review_or_raise
+from app.services.quality.identity_keys import identity_key
+from app.services.quality.rules import load_active_rule
+from app.services.quality.scale import scale_columns
 from app.services.validation import validate_business
 
 BUSINESS_INPUT_FIELDS = (
@@ -52,12 +62,20 @@ def snapshot(obj: Any) -> dict:
 def _business_values(data: BusinessInput) -> dict:
     values = {name: getattr(data, name) for name in BUSINESS_INPUT_FIELDS}
     values["business_name_norm"] = normalize_name(data.business_name)
+    values["business_type_key"] = identity_key(data.business_type_raw)
     return values
+
+
+def _scale_values(db: Session, data: BusinessInput) -> dict:
+    """Skala per kriteria dari aturan aktif, dihitung ulang pada setiap simpan (FR-027, R14)."""
+    rule = load_active_rule(db, "SKALA_USAHA")
+    return scale_columns(data.capital_idr, data.annual_sales_band, rule, computed_at=func.now())
 
 
 def _identity_values(data: BusinessInput) -> dict:
     values = {name: getattr(data, name) for name in IDENTITY_INPUT_FIELDS}
     values["owner_name_norm"] = normalize_name(data.owner_name)
+    values["owner_name_key"] = identity_key(data.owner_name)
     return values
 
 
@@ -128,7 +146,9 @@ def create_business(
     now = func.now()
     business = Business(
         **_business_values(data),
+        **_scale_values(db, data),
         data_origin="ISIAN_FORMULIR",
+        capital_origin="ISIAN" if data.capital_idr is not None else None,
         operational_status="AKTIF",
         revision=1,
         created_by=user.id,
@@ -206,7 +226,13 @@ def update_business(
             duplicate_ack=data.duplicate_ack,
         )
 
-    _bump(db, business, data.revision, user, **_business_values(data))
+    values = _business_values(data)
+    values.update(_scale_values(db, data))
+    # Simpan formulir oleh operator: validasi penuh fitur 001 sudah berlaku (FR-013 fitur 002).
+    values["import_incomplete"] = False
+    if data.capital_idr != business.capital_idr:
+        values["capital_origin"] = "ISIAN"
+    _bump(db, business, data.revision, user, **values)
     db.execute(
         update(BusinessIdentity)
         .where(BusinessIdentity.business_id == business.id)

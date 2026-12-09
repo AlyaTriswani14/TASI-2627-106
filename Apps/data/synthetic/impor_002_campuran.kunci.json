@@ -1,0 +1,309 @@
+{
+  "file": "impor_002_campuran.xlsx",
+  "header_row": 3,
+  "mapping": {
+    "address": "D",
+    "business_type": "G",
+    "capital": "I",
+    "district": "F",
+    "nib": "H",
+    "nik": "C",
+    "no": "A",
+    "note": "K",
+    "owner_name": "B",
+    "phone": "J",
+    "village": "E"
+  },
+  "rows": {
+    "11": {
+      "codes": [
+        [
+          "owner_name",
+          "NAMA_DAN_JENIS_KOSONG"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "12": {
+      "codes": [
+        [
+          "capital",
+          "RUMUS_TANPA_NILAI"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "13": {
+      "codes": [
+        [
+          "nib",
+          "FORMAT_TIDAK_VALID"
+        ]
+      ],
+      "duplicate": false,
+      "status": "VALID_DENGAN_TEMUAN",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "14": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ],
+        [
+          "duplicate",
+          "DUPLIKAT_BELUM_DIPUTUSKAN"
+        ]
+      ],
+      "duplicate": true,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "15": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ],
+        [
+          "duplicate",
+          "DUPLIKAT_BELUM_DIPUTUSKAN"
+        ],
+        [
+          "nik",
+          "ATRIBUT_KOSONG"
+        ]
+      ],
+      "duplicate": true,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "16": {
+      "codes": [
+        [
+          "duplicate",
+          "DUPLIKAT_BELUM_DIPUTUSKAN"
+        ]
+      ],
+      "duplicate": true,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "VALID"
+    },
+    "17": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ]
+      ],
+      "duplicate": false,
+      "status": "VALID_DENGAN_TEMUAN",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "18": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ],
+        [
+          "duplicate",
+          "DUPLIKAT_BELUM_DIPUTUSKAN"
+        ]
+      ],
+      "duplicate": true,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "19": {
+      "codes": [
+        [
+          "owner_name",
+          "TEKS_TERLALU_PANJANG"
+        ],
+        [
+          "phone",
+          "FORMAT_TIDAK_VALID_ANGKA_EXCEL"
+        ]
+      ],
+      "duplicate": false,
+      "status": "VALID_DENGAN_TEMUAN",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "20": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_AMBIGU"
+        ],
+        [
+          "nik",
+          "FORMAT_TIDAK_VALID"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "21": {
+      "codes": [
+        [
+          "capital",
+          "ATRIBUT_KOSONG"
+        ]
+      ],
+      "duplicate": false,
+      "status": "VALID_DENGAN_TEMUAN",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "22": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_AMBIGU"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "23": {
+      "codes": [
+        [
+          "address",
+          "ATRIBUT_KOSONG"
+        ],
+        [
+          "business_type",
+          "ATRIBUT_KOSONG"
+        ],
+        [
+          "nib",
+          "ATRIBUT_KOSONG"
+        ],
+        [
+          "nik",
+          "ATRIBUT_KOSONG"
+        ],
+        [
+          "phone",
+          "ATRIBUT_KOSONG"
+        ],
+        [
+          "village",
+          "WILAYAH_TIDAK_DITEMUKAN"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "4": {
+      "codes": [],
+      "duplicate": false,
+      "status": "VALID",
+      "status_tanpa_duplikat": "VALID"
+    },
+    "5": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ],
+        [
+          "nik",
+          "FORMAT_TIDAK_VALID_ANGKA_EXCEL"
+        ]
+      ],
+      "duplicate": false,
+      "status": "VALID_DENGAN_TEMUAN",
+      "status_tanpa_duplikat": "VALID_DENGAN_TEMUAN"
+    },
+    "6": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_DINORMALISASI"
+        ],
+        [
+          "nik",
+          "FORMAT_TIDAK_VALID_ANGKA_EXCEL"
+        ],
+        [
+          "village",
+          "WILAYAH_TIDAK_COCOK"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "7": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_AMBIGU"
+        ],
+        [
+          "village",
+          "WILAYAH_TIDAK_DITEMUKAN"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "8": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_NEGATIF"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    },
+    "9": {
+      "codes": [
+        [
+          "capital",
+          "MODAL_BUKAN_ANGKA"
+        ]
+      ],
+      "duplicate": false,
+      "status": "BERMASALAH",
+      "status_tanpa_duplikat": "BERMASALAH"
+    }
+  },
+  "sheet": "Data",
+  "sheets": [
+    {
+      "hidden": false,
+      "name": "Data"
+    },
+    {
+      "hidden": true,
+      "name": "Arsip"
+    }
+  ],
+  "skipped_blank": 1,
+  "summary": {
+    "excluded": 0,
+    "problem": 13,
+    "skipped_blank": 1,
+    "valid": 1,
+    "valid_with_findings": 5
+  },
+  "summary_tanpa_duplikat": {
+    "excluded": 0,
+    "problem": 9,
+    "skipped_blank": 1,
+    "valid": 2,
+    "valid_with_findings": 8
+  }
+}

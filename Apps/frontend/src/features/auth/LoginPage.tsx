@@ -5,6 +5,20 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import { Field } from "../../components/Field";
 import { ApiError, apiRequest } from "../../lib/api";
 import { ROLE_LABELS, useAuth, type Role } from "./AuthProvider";
+import { canAccessImports } from "../businesses/importVisibility";
+
+function safeRedirectTarget(role: Role | undefined, rawFrom: string | undefined): string {
+  if (!rawFrom || rawFrom === "/" || rawFrom === "/masuk") return "/";
+  if (role === "PIMPINAN") return "/rekap";
+  if ((rawFrom.startsWith("/impor") || rawFrom.startsWith("/duplikat")) && !canAccessImports(role)) {
+    return "/umkm";
+  }
+  if (role === "OPERATOR_DESA" && rawFrom === "/rekap") return "/umkm";
+  if (role === "STAF_DINAS" && (rawFrom === "/rekap" || rawFrom === "/draf" || rawFrom === "/umkm/baru" || rawFrom.endsWith("/ubah"))) {
+    return "/umkm";
+  }
+  return rawFrom;
+}
 
 interface DemoAccount {
   username: string;
@@ -33,17 +47,19 @@ export function LoginPage() {
       .catch(() => setDemoAccounts([]));
   }, []);
 
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
-  if (state.status === "ready" && state.user) return <Navigate to={from} replace />;
+  const rawFrom = (location.state as { from?: string } | null)?.from;
+  if (state.status === "ready" && state.user) {
+    return <Navigate to={safeRedirectTarget(state.user.role, rawFrom)} replace />;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await login(username.trim(), password);
+      const loggedInUser = await login(username.trim(), password);
       setPassword("");
-      navigate(from, { replace: true });
+      navigate(safeRedirectTarget(loggedInUser.role, rawFrom), { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Terjadi kesalahan yang tidak terduga.");
     } finally {

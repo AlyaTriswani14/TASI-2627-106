@@ -1,0 +1,18 @@
+{
+  "version": "contoh-2026-12",
+  "label": "contoh, dapat ditambah",
+  "note": "Sinonim header dinormalisasi (NFKC, huruf kecil, hanya huruf dan angka) dan dicocokkan persis (research R4). Belum diuji terhadap struktur workbook dinas.",
+  "synonyms": {
+    "no": ["no", "nomor", "nourut"],
+    "owner_name": ["namapengusaha", "namapemilik", "pemilik", "namapelakuusaha"],
+    "nik": ["nik", "noktp", "nomorindukkependudukan"],
+    "address": ["alamat", "alamatusaha"],
+    "village": ["desa", "kelurahan", "desakelurahan"],
+    "district": ["kecamatan", "kec"],
+    "business_type": ["jenisusaha", "bidangusaha", "usaha"],
+    "nib": ["nib", "nomorindukberusaha"],
+    "capital": ["jumlahmodalusaha", "modal", "modalusaha", "modalusaharp", "jumlahmodal"],
+    "phone": ["notelpon", "notelp", "telepon", "telp", "nohp", "hp", "nomortelepon"],
+    "note": ["keterangan", "ket"]
+  }
+}

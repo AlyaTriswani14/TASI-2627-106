@@ -70,6 +70,15 @@ CONTRACT = {
         422,
         "Permintaan tidak dapat diproses. Muat ulang halaman lalu coba lagi.",
     ),
+    # Fitur 002 (specs/002-impor-dan-kualitas-data/contracts/api.md §1).
+    "FILE_REJECTED": (422, "Berkas tidak dapat diimpor."),
+    "FILE_TOO_LARGE": (413, "Ukuran berkas melebihi 10 MB."),
+    "REIMPORT_CONFIRMATION_REQUIRED": (409, "Berkas dan sheet ini sudah pernah diimpor."),
+    "ROWS_UNRESOLVED": (
+        409,
+        "Masih ada baris bermasalah. Perbaiki atau kecualikan sebelum konfirmasi.",
+    ),
+    "BATCH_STATE_CONFLICT": (409, "Status impor sudah berubah. Muat ulang halaman."),
 }
 
 
@@ -93,6 +102,21 @@ def test_not_found_is_access_denied_404(client: TestClient) -> None:
     assert response.json() == {
         "error": {"code": "ACCESS_DENIED", "message": NOT_FOUND_MESSAGE}
     }
+
+
+def test_file_rejected_carries_reason_without_file_details() -> None:
+    error = AppError.file_rejected("TERLALU_BANYAK_BARIS")
+    body = error.body()["error"]
+    assert body["code"] == "FILE_REJECTED" and body["reason"] == "TERLALU_BANYAK_BARIS"
+    assert body["message"].startswith("Berkas tidak dapat diimpor. ")
+    # Alasan berkas bukan alasan penolakan akses: tidak memicu log `access_denied`.
+    assert error.reason is None
+
+
+def test_rows_unresolved_extra_fields() -> None:
+    error = AppError("ROWS_UNRESOLVED", extra={"row_numbers": [6, 7], "total": 2})
+    assert error.body()["error"]["row_numbers"] == [6, 7]
+    assert error.body()["error"]["total"] == 2
 
 
 def test_body_includes_fields_and_candidates_only_when_given() -> None:

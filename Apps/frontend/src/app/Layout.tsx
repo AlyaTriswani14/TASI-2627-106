@@ -1,6 +1,8 @@
-import { Link, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { ROLE_LABELS, useAuth } from "../features/auth/AuthProvider";
 import { ReloginDialog } from "../features/auth/ReloginDialog";
+// Menu "Impor data" dan "Duplikat" hanya untuk staf dinas (fitur 002, T100).
+import { canAccessImports } from "../features/businesses/importVisibility";
 import { ApiError } from "../lib/api";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { useToast } from "./ToastProvider";
@@ -13,8 +15,8 @@ export function Layout() {
 
   async function handleLogout() {
     try {
+      navigate("/masuk", { replace: true, state: null });
       await logout();
-      navigate("/masuk", { replace: true });
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : "Gagal keluar. Coba lagi.", "error", "Gagal keluar.");
     }
@@ -34,6 +36,13 @@ export function Layout() {
             )}
             <span className="app-subtitle">Prototipe, data sintetis</span>
           </div>
+          {canAccessImports(user?.role) ? (
+            <nav className="app-nav" aria-label="Menu staf">
+              <NavLink to="/umkm">Data usaha</NavLink>
+              <NavLink to="/impor">Impor data</NavLink>
+              <NavLink to="/duplikat">Duplikat</NavLink>
+            </nav>
+          ) : null}
           {user ? (
             <div className="app-user">
               <span className="app-user-name">

@@ -1,4 +1,4 @@
-"""Model SQLAlchemy fitur 001 (specs/001-fondasi-pendataan/data-model.md)."""
+"""Model SQLAlchemy fitur 001 dan 002 (specs/00x-*/data-model.md)."""
 
 from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
@@ -24,7 +24,9 @@ from app.models import (  # noqa: E402, F401
     duplicates,
     idempotency,
     identity,
+    imports,
     revisions,
+    rules,
     users,
     wilayah,
 )

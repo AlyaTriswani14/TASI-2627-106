@@ -1,5 +1,8 @@
 // Rute berbahasa Indonesia (plan.md). Riwayat audit (/umkm/:id/riwayat) tersedia pada Fase 4;
-// draf (/draf) dan rekap (/rekap) ditambahkan pada fase berikutnya.
+// draf (/draf) dan rekap (/rekap) ditambahkan pada fase berikutnya. Impor (/impor) khusus staf dinas
+// (fitur 002, T051). Antrean duplikat (/duplikat) khusus staf dinas (fitur 002, T076).
+// Fase 8 (T100): /impor* dan /duplikat* untuk operator dan pimpinan menampilkan "akses ditolak"
+// (StateView), bukan pengalihan, agar penolakan terlihat jelas (quickstart 002 §4 no. 19–20).
 import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import { Layout } from "./Layout";
 import { StateView } from "../components/StateView";
@@ -9,7 +12,13 @@ import { AuditHistoryPage } from "../features/businesses/AuditHistoryPage";
 import { BusinessDetailPage } from "../features/businesses/BusinessDetailPage";
 import { BusinessFormPage } from "../features/businesses/BusinessFormPage";
 import { BusinessListPage } from "../features/businesses/BusinessListPage";
+import { IMPORT_ACCESS_DENIED_MESSAGE, canAccessImports } from "../features/businesses/importVisibility";
 import { DraftsPage } from "../features/drafts/DraftsPage";
+import { DuplicatePairPage } from "../features/duplicates/DuplicatePairPage";
+import { DuplicatePairsPage } from "../features/duplicates/DuplicatePairsPage";
+import { ImportListPage } from "../features/imports/ImportListPage";
+import { ImportPreviewPage } from "../features/imports/ImportPreviewPage";
+import { ImportUploadPage } from "../features/imports/ImportUploadPage";
 import { SummaryNoticePage } from "../features/summary/SummaryNoticePage";
 
 // Pelindung rute: tanpa sesi (401 dari /api/auth/me) diarahkan ke /masuk (US1-4).
@@ -40,6 +49,16 @@ function RequireOperator() {
   const { state } = useAuth();
   if (state.status === "ready" && state.user?.role !== "OPERATOR_DESA") {
     return <Navigate to="/umkm" replace />;
+  }
+  return <Outlet />;
+}
+
+// Impor dan duplikat hanya untuk staf dinas (fitur 002, FR-029); server tetap menolak peran lain
+// dengan 403. Peran lain melihat halaman akses ditolak (T100).
+function RequireStaff() {
+  const { state } = useAuth();
+  if (state.status === "ready" && !canAccessImports(state.user?.role)) {
+    return <StateView state="error" message={IMPORT_ACCESS_DENIED_MESSAGE} />;
   }
   return <Outlet />;
 }
@@ -80,6 +99,17 @@ export const router = createBrowserRouter([
                   { path: "draf", element: <DraftsPage /> },
                 ],
               },
+            ],
+          },
+          {
+            // Di luar RequireNotLeader: pimpinan juga melihat "akses ditolak", bukan /rekap.
+            element: <RequireStaff />,
+            children: [
+              { path: "impor", element: <ImportListPage /> },
+              { path: "impor/baru", element: <ImportUploadPage /> },
+              { path: "impor/:id", element: <ImportPreviewPage /> },
+              { path: "duplikat", element: <DuplicatePairsPage /> },
+              { path: "duplikat/:id", element: <DuplicatePairPage /> },
             ],
           },
         ],

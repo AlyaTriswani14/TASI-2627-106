@@ -216,9 +216,12 @@ def test_list_item_omits_identity_and_shows_simulation(w: World, as_user) -> Non
     body = as_user(w.users.operator_a).get("/api/businesses", params={"q": NIK_A}).json()
     assert body["page"] == 1 and body["page_size"] == 20 and body["total"] == 1
     item = body["items"][0]
+    # Fitur 002 (contracts 002 §3.2) menambah asal data, tanda impor belum lengkap, dan skala
+    # per kriteria (Fase 7; tanpa skala tunggal).
     assert set(item) == {
         "id", "business_name", "owner_name", "business_type_raw", "district_name",
         "village_name", "operational_status", "revision", "last_verified_at", "standardization",
+        "data_origin", "data_origin_label", "import_incomplete", "scale",
     }
     assert item["standardization"] == {
         "status": "SIMULASI", "label": "Simulasi — belum distandardisasi",

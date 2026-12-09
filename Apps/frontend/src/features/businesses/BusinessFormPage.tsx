@@ -8,6 +8,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/ToastProvider";
 import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
+import { ScaleSummary } from "../../components/ScaleSummary";
+import { useScalePreview } from "../../components/useScalePreview";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
 import { formatWib, newRequestKey } from "../../lib/format";
@@ -242,6 +244,7 @@ function BusinessForm({
   const keyRef = useRef<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const required = new Set(options.required_submit_fields);
+  const scalePreview = useScalePreview(values.capital_idr, values.annual_sales_band);
   const backTo = business ? `/umkm/${business.id}` : "/umkm";
 
   const draft = useAutosaveDraft({
@@ -559,6 +562,18 @@ function BusinessForm({
               ))}
             </select>
           </Field>
+          <div className="scale-preview" aria-live="polite">
+            <p className="field-label">Pratinjau skala usaha (dihitung server, belum disimpan)</p>
+            {scalePreview.status === "ready" ? <ScaleSummary scale={scalePreview.scale} /> : null}
+            {scalePreview.status === "loading" || scalePreview.status === "idle" ? (
+              <p className="muted">Menghitung pratinjau skala…</p>
+            ) : null}
+            {scalePreview.status === "error" ? (
+              <p className="muted">
+                Pratinjau skala tidak tersedia saat ini. Data tetap dapat disimpan; skala dihitung saat menyimpan.
+              </p>
+            ) : null}
+          </div>
         </>,
       )}
 
