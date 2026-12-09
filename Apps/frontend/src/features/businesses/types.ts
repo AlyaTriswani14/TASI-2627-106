@@ -1,4 +1,7 @@
 // Bentuk respons usaha dan form-options (contracts/api.md §2, §3.3).
+import type { ScaleResult } from "../../components/scaleFormat";
+
+export type { ScaleResult } from "../../components/scaleFormat";
 
 export type OperationalStatus = "AKTIF" | "BERHENTI" | "PINDAH";
 
@@ -18,6 +21,12 @@ export interface BusinessListItem {
   revision: number;
   last_verified_at: string | null;
   standardization: Standardization;
+  // Fitur 002 (contracts 002 §3.2).
+  data_origin: string;
+  data_origin_label: string;
+  import_incomplete: boolean;
+  // Skala per kriteria (contracts 002 §2); null hanya sebelum hitung ulang skala pertama.
+  scale: ScaleResult | null;
 }
 
 export interface BusinessList {
@@ -58,6 +67,11 @@ export interface BusinessDetail {
   last_verified_at: string | null;
   verified_by: { id: string; display_name: string } | null;
   standardization: Standardization;
+  // Fitur 002 (contracts 002 §2): asal modal, teks sumber modal (hanya staf), asal impor.
+  capital_origin: string | null;
+  capital_source_text: string | null;
+  import: ImportProvenance | null;
+  scale: ScaleResult | null;
 }
 
 export interface Option {
@@ -86,6 +100,28 @@ export const STATUS_LABELS: Record<OperationalStatus, string> = {
 export const DATA_ORIGIN_LABELS: Record<string, string> = {
   ISIAN_FORMULIR: "Isian formulir",
   DATA_AWAL_SINTETIS: "Data awal sintetis",
+  IMPOR: "Impor",
+};
+
+// Asal impor (contracts 002 §2 ImportProvenance). Rincian batch hanya dikirim untuk staf.
+export interface ImportProvenance {
+  imported_at: string;
+  row_number: number;
+  incomplete: boolean;
+  findings: { field: string; code: string; message: string }[];
+  batch_id?: string;
+  sheet_name?: string | null;
+  file_name?: string | null;
+  imported_by?: { id: string; display_name: string } | null;
+}
+
+export const CAPITAL_ORIGIN_LABELS: Record<string, string> = {
+  ISIAN: "Isian formulir",
+  IMPOR_ANGKA_SUMBER: "Angka dari berkas impor",
+  IMPOR_NORMALISASI: "Dinormalisasi dari teks berkas impor",
+  IMPOR_KOREKSI_STAF: "Dikoreksi staf saat impor",
+  IMPOR_DIKOSONGKAN_STAF: "Dikosongkan staf saat impor",
+  IMPOR_KOSONG_SUMBER: "Kosong di berkas impor",
 };
 
 export interface AuditActor {

@@ -10,6 +10,11 @@ export type ApiErrorKind =
   | "LOGIN_FAILED"
   | "DUPLICATE_REVIEW_REQUIRED"
   | "IDEMPOTENCY_KEY_REUSED"
+  | "FILE_REJECTED"
+  | "FILE_TOO_LARGE"
+  | "ROWS_UNRESOLVED"
+  | "BATCH_STATE_CONFLICT"
+  | "REIMPORT_CONFIRMATION_REQUIRED"
   | "NETWORK"
   | "UNKNOWN";
 
@@ -27,7 +32,22 @@ const KNOWN_CODES: ReadonlySet<string> = new Set([
   "LOGIN_FAILED",
   "DUPLICATE_REVIEW_REQUIRED",
   "IDEMPOTENCY_KEY_REUSED",
+  // Fitur 002 (contracts 002 §1).
+  "FILE_REJECTED",
+  "FILE_TOO_LARGE",
+  "ROWS_UNRESOLVED",
+  "BATCH_STATE_CONFLICT",
+  "REIMPORT_CONFIRMATION_REQUIRED",
 ]);
+
+// Atribut tambahan amplop fitur 002 (tidak pernah memuat nilai sel atau nama berkas).
+export interface ApiErrorDetails {
+  reason?: string;
+  row_numbers?: number[];
+  total?: number;
+  previous_batch?: unknown;
+}
+const DETAIL_KEYS = ["reason", "row_numbers", "total", "previous_batch"] as const;
 
 export const NETWORK_MESSAGE =
   "Koneksi terputus. Isian Anda belum tersimpan; periksa koneksi lalu coba lagi.";
@@ -53,6 +73,7 @@ export class ApiError extends Error {
   readonly status: number | null;
   readonly fields: FieldError[];
   readonly candidates: unknown[] | undefined;
+  readonly details: ApiErrorDetails;
 
   constructor(
     kind: ApiErrorKind,
@@ -60,6 +81,7 @@ export class ApiError extends Error {
     status: number | null,
     fields: FieldError[] = [],
     candidates?: unknown[],
+    details: ApiErrorDetails = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -67,19 +89,21 @@ export class ApiError extends Error {
     this.status = status;
     this.fields = fields;
     this.candidates = candidates;
+    this.details = details;
   }
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   idempotencyKey?: string;
   signal?: AbortSignal;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  let envelope: { error?: { code?: string; message?: string; fields?: FieldError[]; candidates?: unknown[] } } | null =
-    null;
+  let envelope: {
+    error?: { code?: string; message?: string; fields?: FieldError[]; candidates?: unknown[] } & ApiErrorDetails;
+  } | null = null;
   try {
     envelope = await response.json();
   } catch {
@@ -87,12 +111,17 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
   const error = envelope?.error;
   if (error?.code && KNOWN_CODES.has(error.code)) {
+    const details: ApiErrorDetails = {};
+    for (const key of DETAIL_KEYS) {
+      if (error[key] !== undefined) Object.assign(details, { [key]: error[key] });
+    }
     return new ApiError(
       error.code as ApiErrorKind,
       error.message ?? UNKNOWN_MESSAGE,
       response.status,
       error.fields ?? [],
       error.candidates,
+      details,
     );
   }
   // Tanpa amplop: proksi gagal menghubungi backend (502/503/504).
@@ -124,5 +153,34 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
   notifyNetwork(true);
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+// Unggah isi mentah berkas (contracts 002 §3.1, R8): nama berkas dikodekan URL di header.
+export async function apiUpload<T = unknown>(
+  path: string,
+  file: Blob,
+  fileName: string,
+  idempotencyKey: string,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/octet-stream",
+        "X-Nama-Berkas": encodeURIComponent(fileName),
+        "Idempotency-Key": idempotencyKey,
+      },
+      credentials: "same-origin",
+      body: file,
+    });
+  } catch {
+    notifyNetwork(false);
+    throw new ApiError("NETWORK", NETWORK_MESSAGE, null);
+  }
+  notifyNetwork(true);
+  if (!response.ok) throw await toApiError(response);
   return (await response.json()) as T;
 }

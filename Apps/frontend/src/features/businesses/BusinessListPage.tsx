@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { PageHeader } from "../../components/PageHeader";
+import { ScaleSummary } from "../../components/ScaleSummary";
 import { SimulasiLabel } from "../../components/SimulasiLabel";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -237,6 +238,7 @@ export function BusinessListPage() {
                   <th scope="col">Jenis usaha</th>
                   <th scope="col">Desa</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Skala modal / penjualan</th>
                   <th scope="col">Revisi</th>
                   <th scope="col">Verifikasi terakhir</th>
                   <th scope="col">Standardisasi</th>
@@ -247,6 +249,12 @@ export function BusinessListPage() {
                   <tr key={item.id}>
                     <td data-label="Nama usaha" className="cell-primary">
                       <Link to={`/umkm/${item.id}`}>{item.business_name ?? "(tanpa nama usaha)"}</Link>
+                      {item.data_origin === "IMPOR" ? (
+                        <span className="cell-sub">
+                          {item.data_origin_label}
+                          {item.import_incomplete ? " · data impor belum lengkap" : ""}
+                        </span>
+                      ) : null}
                     </td>
                     <td data-label="Pengusaha">{item.owner_name ?? "—"}</td>
                     <td data-label="Jenis usaha">{item.business_type_raw ?? "—"}</td>
@@ -260,6 +268,9 @@ export function BusinessListPage() {
                       <span className={`status-badge status-${item.operational_status.toLowerCase()}`}>
                         {STATUS_LABELS[item.operational_status]}
                       </span>
+                    </td>
+                    <td data-label="Skala modal / penjualan">
+                      <ScaleSummary scale={item.scale} compact />
                     </td>
                     <td data-label="Revisi">{item.revision}</td>
                     <td data-label="Verifikasi terakhir">{formatWib(item.last_verified_at)}</td>

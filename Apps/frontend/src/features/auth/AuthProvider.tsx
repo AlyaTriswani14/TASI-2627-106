@@ -28,7 +28,7 @@ interface AuthContextValue {
   state: AuthState;
   sessionExpired: boolean;
   reload: () => void;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   /** Dipanggil halaman yang menerima 401 agar pengguna diarahkan ke /masuk. */
   onUnauthenticated: () => void;
@@ -64,13 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(reload, [reload]);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const login = useCallback(async (username: string, password: string): Promise<User> => {
     const user = await apiRequest<User>("/api/auth/login", {
       method: "POST",
       body: { username, password },
     });
     setSessionExpired(false);
     setState({ status: "ready", user });
+    return user;
   }, []);
 
   const logout = useCallback(async () => {

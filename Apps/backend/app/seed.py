@@ -5,6 +5,10 @@
 - `--reset` mengosongkan data usaha, draf, dan sesi, lalu memuat ulang wilayah, akun, dan usaha.
 - Setiap usaha: revisi 1 + satu audit BUSINESS_CREATED beraktor sistem (data awal sintetis),
   alasan DATA_AWAL_SINTETIS, `changes` dari builder allowlist yang sama dengan audit pengguna.
+- Fitur 002 (T025): kunci identitas (`business_type_key`, `owner_name_key`) diisi; `--reset` juga
+  mengosongkan tabel impor dan riwayat penandaan duplikat, tetapi tidak `rule_versions`.
+- Fitur 002 (T088): skala per kriteria dihitung dari aturan `SKALA_USAHA` aktif dan ikut snapshot
+  revisi 1.
 """
 
 import argparse
@@ -26,6 +30,9 @@ from app.models.wilayah import District, ReferenceVersion, Village
 from app.services.audit import build_changes, record_event
 from app.services.businesses import snapshot
 from app.services.duplicates import normalize_name
+from app.services.quality.identity_keys import identity_key
+from app.services.quality.rules import load_active_rule
+from app.services.quality.scale import scale_columns
 from app.settings import get_settings
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "seed_001.json"
@@ -33,6 +40,7 @@ NAMESPACE = uuid.UUID("5d0b6f1e-0001-4c3a-9a51-7e1d2c000001")  # tetap; jangan d
 
 # Data usaha yang dikosongkan oleh --reset (TRUNCATE tidak memicu trigger append-only).
 RESET_TABLES = (
+    "duplicate_staff_markings",
     "audit_events",
     "business_revisions",
     "duplicate_reviews",
@@ -40,6 +48,9 @@ RESET_TABLES = (
     "form_drafts",
     "business_identity",
     "businesses",
+    "import_rows",
+    "import_source_files",
+    "import_batches",
     "user_sessions",
 )
 BUSINESS_FIELDS = (
@@ -111,11 +122,16 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
         )
     session.flush()
 
+    scale_rule = load_active_rule(session, "SKALA_USAHA")
     for item in data["businesses"]:
         business = Business(
             id=_id(item["key"]),
             **{f: item[f] for f in BUSINESS_FIELDS},
+            # Seed tidak memuat kisaran penjualan: skala menurut penjualan `KISARAN_KOSONG`.
+            **scale_columns(item["capital_idr"], item.get("annual_sales_band"), scale_rule,
+                            computed_at=func.now()),
             business_name_norm=normalize_name(item["business_name"]),
+            business_type_key=identity_key(item["business_type_raw"]),
             data_origin="DATA_AWAL_SINTETIS",
             operational_status="AKTIF",
             revision=1,
@@ -127,6 +143,7 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
             business_id=business.id,
             **{f: item[f] for f in IDENTITY_FIELDS},
             owner_name_norm=normalize_name(item["owner_name"]),
+            owner_name_key=identity_key(item["owner_name"]),
         )
         session.add(identity)
         session.flush()

@@ -21,6 +21,8 @@ class BusinessIdentity(Base):
     )
     owner_name: Mapped[str | None] = mapped_column(String(150))
     owner_name_norm: Mapped[str | None] = mapped_column(Text)
+    # identity_key(owner_name) untuk aturan duplikat impor (fitur 002, R10).
+    owner_name_key: Mapped[str | None] = mapped_column(Text, index=True)
     # Tidak UNIQUE: NIK sama adalah sinyal duplikat, bukan larangan.
     nik: Mapped[str | None] = mapped_column(String(16), index=True)
     phone: Mapped[str | None] = mapped_column(String(20))

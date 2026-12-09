@@ -1,6 +1,6 @@
 // Pembungkus fetch: amplop kesalahan, kegagalan jaringan, Idempotency-Key (T032; FR-006).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiRequest } from "./api";
+import { ApiError, apiRequest, apiUpload } from "./api";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -115,5 +115,65 @@ describe("apiRequest", () => {
     const result = await apiRequest("/api/auth/logout", { method: "POST" });
     expect(result).toBeUndefined();
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has("Idempotency-Key")).toBe(false);
+  });
+});
+
+describe("impor (fitur 002, T045)", () => {
+  it.each([
+    ["FILE_REJECTED", 422],
+    ["FILE_TOO_LARGE", 413],
+    ["ROWS_UNRESOLVED", 409],
+    ["BATCH_STATE_CONFLICT", 409],
+    ["REIMPORT_CONFIRMATION_REQUIRED", 409],
+  ])("mengenali kode %s (%i)", async (code, status) => {
+    mockFetch(async () => jsonResponse(status, { error: { code, message: "Pesan server." } }));
+    const error = await captureError(apiRequest("/api/imports/x/commit", { method: "POST", body: {} }));
+    expect(error.kind).toBe(code);
+  });
+
+  it("membaca reason, row_numbers, dan total dari amplop", async () => {
+    mockFetch(async () =>
+      jsonResponse(409, {
+        error: { code: "ROWS_UNRESOLVED", message: "m", row_numbers: [6, 7], total: 9 },
+      }),
+    );
+    const rows = await captureError(apiRequest("/api/x", { method: "POST", body: {} }));
+    expect(rows.details).toEqual({ row_numbers: [6, 7], total: 9 });
+
+    mockFetch(async () =>
+      jsonResponse(422, { error: { code: "FILE_REJECTED", message: "m", reason: "RUSAK" } }),
+    );
+    const rejected = await captureError(apiRequest("/api/x"));
+    expect(rejected.details.reason).toBe("RUSAK");
+  });
+
+  it("mengirim PATCH berisi JSON", async () => {
+    const fetchMock = mockFetch(async () => jsonResponse(200, { rows: [] }));
+    await apiRequest("/api/imports/x/rows/4", { method: "PATCH", body: { action: "KECUALIKAN" } });
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("PATCH");
+  });
+
+  it("mengunggah isi mentah dengan nama berkas dikodekan URL dan Idempotency-Key", async () => {
+    const fetchMock = mockFetch(async () => jsonResponse(201, { id: "batch" }));
+    const file = new Blob([new Uint8Array([80, 75, 3, 4])]);
+    const result = await apiUpload<{ id: string }>("/api/imports", file, "Data UMKM #1.xlsx", "kunci-unggah");
+    expect(result).toEqual({ id: "batch" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/imports");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(file);
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Content-Type")).toBe("application/octet-stream");
+    expect(headers.get("X-Nama-Berkas")).toBe("Data%20UMKM%20%231.xlsx");
+    expect(headers.get("Idempotency-Key")).toBe("kunci-unggah");
+    expect(init?.credentials).toBe("same-origin");
+  });
+
+  it("kegagalan jaringan saat unggah menjadi NETWORK", async () => {
+    mockFetch(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const error = await captureError(apiUpload("/api/imports", new Blob([]), "a.xlsx", "k"));
+    expect(error.kind).toBe("NETWORK");
   });
 });

@@ -1187,3 +1187,153 @@ fieldset.field legend {
     padding: 1.5rem 1.75rem;
   }
 }
+
+/* --- Impor data (fitur 002, T047–T052) --- */
+.app-nav {
+  display: flex;
+  gap: 1rem;
+  font-weight: 600;
+}
+
+.app-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.import-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.data-table td button {
+  white-space: nowrap;
+}
+
+.import-summary dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.import-summary dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.import-status,
+.row-status {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.import-status-dikonfirmasi,
+.row-status-valid {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.row-status-valid_dengan_temuan,
+.import-status-pratinjau {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+/* Teks status selalu ditulis; warna bukan satu-satunya pembeda. */
+.row-status-bermasalah {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.row-status-dikecualikan,
+.import-status-dibatalkan {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.finding-list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.finding-masalah strong {
+  color: var(--danger);
+}
+
+.import-dialog {
+  max-width: 36rem;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* Fitur 002 Fase 4: batalkan impor, peringatan impor ulang, riwayat batch, nilai sumber. */
+button.button-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+button.button-danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.reimport-warning h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.reimport-warning fieldset {
+  border: 0;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+
+.event-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.source-differs {
+  font-weight: 600;
+}
+
+/* Detail pasangan duplikat (fitur 002 T075): dua usaha berdampingan, bertumpuk pada ponsel. */
+.pair-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+/* Skala usaha per kriteria (fitur 002 T092–T094): tanpa skala tunggal. */
+.scale-summary .scale-rule,
+.scale-summary .scale-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+.scale-compact {
+  font-size: 0.875rem;
+}
+
+.scale-preview {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.scale-preview .field-label {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}

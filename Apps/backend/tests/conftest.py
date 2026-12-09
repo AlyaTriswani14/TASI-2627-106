@@ -74,9 +74,17 @@ def migrated_database(database_url: str) -> Iterator[str]:
     app_db.get_engine().dispose()
 
 
+# Data awal aturan berversi dari migrasi 0006; tidak dikosongkan (fitur 002 T025).
+KEEP_TABLES = frozenset({"rule_versions"})
+
+
 def truncate_all() -> None:
     # TRUNCATE tidak memicu trigger baris append-only; hanya dipakai untuk mengosongkan uji.
-    names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # Tabel impor (import_batches, import_source_files, import_rows) dan
+    # duplicate_staff_markings ikut dikosongkan; rule_versions tidak.
+    names = ", ".join(
+        t.name for t in Base.metadata.sorted_tables if t.name not in KEEP_TABLES
+    )
     with app_db.get_engine().begin() as conn:
         conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
 
@@ -271,3 +279,35 @@ def world(db_session: Session) -> World:
     )
     db_session.commit()
     return w
+
+
+@pytest.fixture
+def import_world(world: World) -> World:
+    """`world` dengan nama wilayah fixture impor sintetis (fitur 002; `xlsx_builder`)."""
+    from tests.fixtures import xlsx_builder as builder
+
+    names = {
+        DISTRICT_1: builder.KEC_1,
+        DISTRICT_2: builder.KEC_2,
+        VILLAGE_A: builder.DESA_A,
+        VILLAGE_A2: builder.DESA_A2,
+        VILLAGE_B: builder.DESA_B,
+    }
+    for code, name in names.items():
+        model = District if code.count(".") == 2 else Village
+        world.session.get(model, code).name = name
+    world.session.commit()
+    return world
+
+
+def upload_import(client: TestClient, data: bytes, *, key: str | None = None,
+                  file_name: str = "impor_002_campuran.xlsx"):
+    """Unggah isi mentah .xlsx (contracts 002 §3.1). `key=""` = tanpa `Idempotency-Key`."""
+    import urllib.parse
+    import uuid as _uuid
+
+    headers = {"Content-Type": "application/octet-stream",
+               "X-Nama-Berkas": urllib.parse.quote(file_name)}
+    if key != "":
+        headers["Idempotency-Key"] = key or str(_uuid.uuid4())
+    return client.post("/api/imports", content=data, headers=headers)
