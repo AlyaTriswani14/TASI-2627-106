@@ -8,10 +8,11 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
-from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 
 from app.api import (
     auth,
+    benchmark,
     businesses,
     drafts,
     duplicate_pairs,
@@ -19,12 +20,15 @@ from app.api import (
     imports,
     meta,
     reference,
+    reference_kbli,
     scale,
 )
 from app.db import new_session
 from app.logging_config import AccessLogMiddleware, configure_logging, log_event, route_pattern
 from app.models.wilayah import ReferenceVersion
 from app.schemas.errors import AppError, field_errors
+from app.services.standardization.vector_store import detect_vector_backend
+from app.services.standardization.worker import BenchmarkWorker, recover_orphaned_runs
 from app.settings import STANDARDIZATION_SIMULATED, ensure_mode_allowed, get_settings
 
 configure_logging()
@@ -71,18 +75,46 @@ def active_region_is_example() -> bool | None:
         )
 
 
+def current_vector_backend() -> str | None:
+    """`VECTOR_BACKEND` dari `pg_extension` (R1). None bila basis data belum dapat dihubungi."""
+    try:
+        with new_session() as session:
+            return detect_vector_backend(session)
+    except SQLAlchemyError as exc:
+        log_event("vector_backend_unknown", error=type(exc).__name__)
+        return None
+
+
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Mode research gagal start bila wilayah contoh atau standardisasi simulasi (FR-036, R18).
-    mode = get_settings().APP_MODE
+    settings = get_settings()
+    mode = settings.APP_MODE
     if mode == "research":
         ensure_mode_allowed(
             mode,
             region_is_example=active_region_is_example(),
             standardization_simulated=STANDARDIZATION_SIMULATED,
         )
-    log_event("app_start", mode=mode)
-    yield
+    # Fitur 003 (T028): backend vektor ditentukan sekali saat start dan dicatat di hasil retrieval.
+    app.state.vector_backend = current_vector_backend()
+    # Fitur 003 (T110): pulihkan run yatim, lalu jalankan pekerja antrean bila diaktifkan.
+    try:
+        recover_orphaned_runs(new_session)
+    except SQLAlchemyError as exc:
+        log_event("benchmark_recover_skipped", error=type(exc).__name__)
+    bg_worker: BenchmarkWorker | None = None
+    if settings.BENCHMARK_WORKER_ENABLED:
+        bg_worker = BenchmarkWorker(session_factory=new_session)
+        bg_worker.start()
+    app.state.benchmark_worker = bg_worker
+    log_event("app_start", mode=mode, vector_backend=app.state.vector_backend)
+    try:
+        yield
+    finally:
+        if bg_worker is not None:
+            bg_worker.stop()
+            app.state.benchmark_worker = None
 
 
 def create_app() -> FastAPI:
@@ -101,6 +133,8 @@ def create_app() -> FastAPI:
     app.include_router(meta.router)
     app.include_router(auth.router)
     app.include_router(reference.router)
+    app.include_router(reference_kbli.router)
+    app.include_router(benchmark.router)
     app.include_router(businesses.router)
     app.include_router(drafts.router)
     app.include_router(imports.router)

@@ -40,6 +40,8 @@ DATABASE UMKM*
 **/data/raw/
 **/data/private/
 **/data/reference-local/
+# Manifest benchmark nyata: pseudonim turunan data dinas (fitur 003, R14, KT-139)
+**/data/benchmark-local/
 ScribeWawancara/*
 !ScribeWawancara/.gitkeep
 Dokumen/surat/

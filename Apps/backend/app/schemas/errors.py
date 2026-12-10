@@ -44,6 +44,12 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
         "Masih ada baris bermasalah. Perbaiki atau kecualikan sebelum konfirmasi.",
     ),
     "BATCH_STATE_CONFLICT": (409, "Status impor sudah berubah. Muat ulang halaman."),
+    # Fitur 003 (contracts 003 §1). `MANIFEST_REJECTED` membawa `violations[]` lewat `extra`;
+    # pesan tidak pernah memuat teks record, konteks nama, atau kredensial.
+    "KBLI_NOT_FOUND": (404, "Kode tidak ditemukan pada KBLI 2025."),
+    "KBLI_NOT_LOADED": (503, "Kamus KBLI 2025 belum dimuat."),
+    "MANIFEST_REJECTED": (422, "Manifest tidak dapat didaftarkan."),
+    "RUN_NOT_FOUND": (404, "Run tidak ditemukan."),
 }
 
 # Pesan tambahan per alasan penolakan berkas (`FILE_REJECTED.reason`).
@@ -173,6 +179,8 @@ class ErrorBodySchema(BaseModel):
     row_numbers: list[int] | None = None
     total: int | None = None
     previous_batch: dict[str, Any] | None = None
+    # Fitur 003 (contracts 003 §1).
+    violations: list[dict[str, Any]] | None = None
 
 
 class ErrorEnvelope(BaseModel):

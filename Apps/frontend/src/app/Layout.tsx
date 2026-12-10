@@ -5,6 +5,8 @@ import { ReloginDialog } from "../features/auth/ReloginDialog";
 import { canAccessImports } from "../features/businesses/importVisibility";
 import { ApiError } from "../lib/api";
 import { ConnectionBanner } from "./ConnectionBanner";
+// Menu per peran, termasuk "KBLI 2025" untuk ketiga peran (fitur 003, T062).
+import { navItemsFor } from "./navItems";
 import { useToast } from "./ToastProvider";
 
 export function Layout() {
@@ -12,6 +14,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const user = state.status === "ready" ? state.user : null;
+  const navItems = navItemsFor(user?.role);
 
   async function handleLogout() {
     try {
@@ -36,11 +39,13 @@ export function Layout() {
             )}
             <span className="app-subtitle">Prototipe, data sintetis</span>
           </div>
-          {canAccessImports(user?.role) ? (
-            <nav className="app-nav" aria-label="Menu staf">
-              <NavLink to="/umkm">Data usaha</NavLink>
-              <NavLink to="/impor">Impor data</NavLink>
-              <NavLink to="/duplikat">Duplikat</NavLink>
+          {navItems.length > 0 ? (
+            <nav className="app-nav" aria-label={canAccessImports(user?.role) ? "Menu staf" : "Menu utama"}>
+              {navItems.map((item) => (
+                <NavLink key={item.to} to={item.to}>
+                  {item.label}
+                </NavLink>
+              ))}
             </nav>
           ) : null}
           {user ? (

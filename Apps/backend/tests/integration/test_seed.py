@@ -4,7 +4,7 @@ import json
 from collections import Counter
 
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from app import seed as seed_module
@@ -211,3 +211,119 @@ def test_reset_clears_import_tables_but_keeps_rules(seeded: Session) -> None:
     # (test_scale_persistence, T086) menyisipkan versi uji yang tidak dapat dihapus (trigger 0006).
     labels = set(seeded.scalars(text("SELECT version_label FROM rule_versions")))
     assert {"pp7-2021-v1", "modal-v1"} <= labels
+
+
+DINAS_RULE_KINDS = ("ATURAN_PENGODEAN_KBLI", "GLOSARIUM_P2A", "PADANAN_KLASTER")
+
+
+def _dinas_rules(session: Session) -> list[tuple]:
+    return [
+        tuple(row) for row in session.execute(
+            text(
+                "SELECT kind, version_label, content, is_example, content_sha256 "
+                "FROM rule_versions WHERE is_active AND kind IN :kinds ORDER BY kind"
+            ).bindparams(bindparam("kinds", expanding=True)),
+            {"kinds": list(DINAS_RULE_KINDS)},
+        )
+    ]
+
+
+def test_seed_keeps_three_empty_dinas_rules_fitur_003(seeded: Session) -> None:
+    """Fitur 003 T016 (US6 #1, data-model §5): tiga aturan dinas kosong, bukan contoh."""
+    from app.services.quality.rules import canonical_sha256
+
+    first = _dinas_rules(seeded)
+    assert [(k, label, content, example) for k, label, content, example, _ in first] == [
+        (kind, "menunggu-dokumen-dinas", {"entries": []}, False)
+        for kind in sorted(DINAS_RULE_KINDS)
+    ]
+    assert all(sha == canonical_sha256({"entries": []}) for *_, sha in first)
+    # Tidak ada versi lain (mis. entri contoh) untuk ketiga jenis.
+    total = seeded.scalar(
+        text("SELECT count(*) FROM rule_versions WHERE kind IN "
+             "('ATURAN_PENGODEAN_KBLI', 'GLOSARIUM_P2A', 'PADANAN_KLASTER')")
+    )
+    assert total == 3
+    _run(seeded)
+    assert _dinas_rules(seeded) == first
+
+
+def test_reset_clears_benchmark_tables_fitur_003(seeded: Session) -> None:
+    """Fitur 003 T031: --reset mengosongkan manifest, run, hasil, dan log pemanggilan."""
+    from tests.integration import fitur003_rows as rows
+
+    for table in ("model_calls", "benchmark_record_results", "benchmark_runs", "dev_manifests"):
+        assert table in seed_module.RESET_TABLES
+    staff_id = seeded.scalar(select(User.id).where(User.role == "STAF_DINAS"))
+    manifest_id = rows.insert_manifest(seeded, staff_id)
+    run_id = rows.insert_run(seeded, staff_id, manifest_id)
+    rows.insert_result(seeded, run_id)
+    rows.insert_call(seeded, run_id)
+    seeded.commit()
+    _run(seeded)
+    for table in ("model_calls", "benchmark_record_results", "benchmark_runs", "dev_manifests"):
+        assert seeded.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+    assert len(_dinas_rules(seeded)) == 3
+
+
+def test_load_dinas_rules_reports_waiting_fitur_003(seeded: Session) -> None:
+    """Fitur 003 T029: status turunan dari versi aktif di basis data."""
+    from app.services.standardization.dinas_rules import load_dinas_rules
+
+    states = load_dinas_rules(seeded)
+    assert sorted(states) == sorted(DINAS_RULE_KINDS)
+    assert {s.status for s in states.values()} == {"MENUNGGU_DOKUMEN_DINAS"}
+    assert {s.entry_count for s in states.values()} == {0}
+
+
+def test_seed_loads_official_kbli_once_fitur_003(seeded: Session) -> None:
+    """Fitur 003 T045: seed memuat kamus resmi lewat ingest (alat internal), idempoten."""
+    from app.models.wilayah import ReferenceVersion
+
+    def kbli_versions() -> list[ReferenceVersion]:
+        return list(seeded.scalars(
+            select(ReferenceVersion).where(ReferenceVersion.kind == "KBLI")
+        ))
+
+    (version,) = kbli_versions()
+    assert version.is_active is True
+    assert version.entry_counts == {
+        "KATEGORI": 22, "GOLONGAN_POKOK": 87, "GOLONGAN": 257, "SUBGOLONGAN": 519,
+        "KELOMPOK": 1559,
+    }
+    assert version.pdf_match_status == "BELUM_DICOCOKKAN"
+    assert version.loaded_by is None
+    entries = seeded.scalar(text("SELECT count(*) FROM kbli_entries"))
+    assert entries == 22 + 87 + 257 + 519 + 1559
+    _run(seeded)
+    assert [v.id for v in kbli_versions()] == [version.id]
+    assert seeded.scalar(text("SELECT count(*) FROM kbli_entries")) == entries
+
+
+def test_seed_builds_retrieval_indexes_once_fitur_003(seeded: Session) -> None:
+    """Fitur 003 T084: seed membangun indeks BM25 dan embedding simulasi untuk versi aktif."""
+    from app.models.retrieval import RetrievalIndex
+    from app.models.wilayah import ReferenceVersion
+
+    active = seeded.scalar(
+        select(ReferenceVersion.id).where(
+            ReferenceVersion.kind == "KBLI", ReferenceVersion.is_active.is_(True)
+        )
+    )
+
+    def indexes() -> list[tuple]:
+        return [
+            (r.id, r.kind, r.is_simulated)
+            for r in seeded.scalars(
+                select(RetrievalIndex)
+                .where(RetrievalIndex.kbli_version_id == active)
+                .order_by(RetrievalIndex.kind)
+            )
+        ]
+
+    rows = indexes()
+    assert [(kind, sim) for _, kind, sim in rows] == [("BM25", False), ("EMBEDDING", True)]
+    assert seeded.scalar(text("SELECT count(*) FROM kbli_embeddings")) == 1559
+    _run(seeded)
+    assert indexes() == rows
+    assert seeded.scalar(text("SELECT count(*) FROM kbli_embeddings")) == 1559

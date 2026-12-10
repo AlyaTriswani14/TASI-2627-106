@@ -424,6 +424,175 @@ def build_empty() -> bytes:
     return _save(wb)
 
 
+# --- Kamus KBLI mini (fitur 003 T033; R3, FR-003, KT-147) ------------------------------------
+# Lima sheet berstruktur sama dengan `Apps/data/reference/Kamus_KBLI_2025.xlsx` (judul di baris 2–5,
+# header baris 7, data mulai baris 8). Kode memakai kode KBLI 2025 sungguhan agar hierarki sah,
+# tetapi judul dan uraian adalah teks uji, bukan salinan kamus. Semua berkas dibuat di memori dan
+# tidak pernah ditulis ke `data/synthetic/`.
+
+KBLI_HEADER_ROW = 7
+KBLI_HEADERS: dict[str, list[str]] = {
+    "Kamus 5 Digit": [
+        "Kode KBLI 5 digit", "Nama kelompok", "Kategori", "Nama kategori", "Kode 2 digit",
+        "Nama golongan pokok", "Kode 3 digit", "Nama golongan", "Kode 4 digit", "Nama subgolongan",
+        "Hal. buku", "Hal. PDF", "Uraian",
+    ],
+    "Kategori": ["Kode kategori", "Nama kategori", "Hal. buku", "Hal. PDF", "Uraian"],
+    "Golongan Pokok": [
+        "Kode 2 digit", "Nama golongan pokok", "Kategori", "Nama kategori", "Hal. buku",
+        "Hal. PDF", "Uraian",
+    ],
+    "Golongan": [
+        "Kode 3 digit", "Nama golongan", "Kategori", "Kode induk 2 digit", "Nama golongan pokok",
+        "Hal. buku", "Hal. PDF", "Uraian",
+    ],
+    "Subgolongan": [
+        "Kode 4 digit", "Nama subgolongan", "Kategori", "Kode induk 3 digit", "Nama golongan",
+        "Hal. buku", "Hal. PDF", "Uraian",
+    ],
+}
+KBLI_SHEET_ORDER = ("Kamus 5 Digit", "Kategori", "Golongan Pokok", "Golongan", "Subgolongan")
+
+# (kode, judul, kode induk); halaman dibuat dari urutan baris.
+_KBLI_MINI = {
+    "KATEGORI": [("A", "KATEGORI UJI A", None), ("C", "KATEGORI UJI C", None)],
+    "GOLONGAN_POKOK": [("01", "GOLONGAN POKOK UJI 01", "A"), ("10", "GOLONGAN POKOK UJI 10", "C")],
+    "GOLONGAN": [("011", "GOLONGAN UJI 011", "01"), ("107", "GOLONGAN UJI 107", "10")],
+    "SUBGOLONGAN": [
+        ("0111", "SUBGOLONGAN UJI 0111", "011"),
+        ("1071", "SUBGOLONGAN UJI 1071", "107"),
+        ("1079", "SUBGOLONGAN UJI 1079", "107"),
+    ],
+    "KELOMPOK": [
+        ("01111", "KELOMPOK UJI 01111", "0111"),
+        ("01112", "KELOMPOK UJI 01112", "0111"),
+        ("10710", "KELOMPOK UJI 10710", "1071"),
+        ("10794", "KELOMPOK UJI 10794", "1079"),
+    ],
+}
+KBLI_MINI_COUNTS = {level: len(rows) for level, rows in _KBLI_MINI.items()}
+
+
+def kbli_mini_rows() -> dict[str, list[list[Any]]]:
+    """Baris data kamus mini per sheet (setelah header); dapat diubah sebelum ditulis."""
+    titles = {code: title for rows in _KBLI_MINI.values() for code, title, _ in rows}
+    parents = {code: parent for rows in _KBLI_MINI.values() for code, _, parent in rows}
+
+    def chain(code: str) -> list[str]:
+        out = [code]
+        while parents.get(out[-1]):
+            out.append(parents[out[-1]])
+        return out  # [kode, induk, …, kategori]
+
+    page = iter(range(100, 200))
+    sheets: dict[str, list[list[Any]]] = {name: [] for name in KBLI_SHEET_ORDER}
+    for code, title, _ in _KBLI_MINI["KATEGORI"]:
+        sheets["Kategori"].append([code, title, next(page), next(page), f"Uraian uji {code}."])
+    for code, title, parent in _KBLI_MINI["GOLONGAN_POKOK"]:
+        sheets["Golongan Pokok"].append(
+            [code, title, parent, titles[parent], next(page), next(page), f"Uraian uji {code}."]
+        )
+    for sheet, level in (("Golongan", "GOLONGAN"), ("Subgolongan", "SUBGOLONGAN")):
+        for code, title, parent in _KBLI_MINI[level]:
+            category = chain(code)[-1]
+            sheets[sheet].append([
+                code, title, category, parent, titles[parent], next(page), next(page),
+                f"Uraian uji {code}.",
+            ])
+    for code, title, _ in _KBLI_MINI["KELOMPOK"]:
+        _, sub, gol, gp, cat = chain(code)
+        sheets["Kamus 5 Digit"].append([
+            code, title, cat, titles[cat], gp, titles[gp], gol, titles[gol], sub, titles[sub],
+            next(page), next(page), f"Uraian uji {code}.",
+        ])
+    return sheets
+
+
+def build_kbli_workbook(
+    sheets: dict[str, list[list[Any]]],
+    headers: dict[str, list[str]] | None = None,
+) -> bytes:
+    """Tulis workbook kamus bertata letak resmi; sheet yang tidak ada di `sheets` dihilangkan."""
+    headers = headers or KBLI_HEADERS
+    wb = _workbook()
+    wb.remove(wb.active)
+    for name in KBLI_SHEET_ORDER:
+        if name not in sheets:
+            continue
+        ws = wb.create_sheet(name)
+        ws["A2"] = f"Kamus KBLI uji — {name}"
+        ws["A4"] = "Sumber: fixture uji perangkat lunak (bukan salinan kamus)"
+        for col, header in enumerate(headers[name], start=1):
+            ws.cell(row=KBLI_HEADER_ROW, column=col, value=header)
+        for offset, row in enumerate(sheets[name]):
+            for col, value in enumerate(row, start=1):
+                ws.cell(row=KBLI_HEADER_ROW + 1 + offset, column=col, value=value)
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def build_kbli_mini() -> bytes:
+    return build_kbli_workbook(kbli_mini_rows())
+
+
+def _kbli_row(sheets: dict[str, list[list[Any]]], sheet: str, code: str) -> list[Any]:
+    return next(row for row in sheets[sheet] if row[0] == code)
+
+
+def build_kbli_broken() -> dict[str, tuple[bytes, str, str]]:
+    """Varian rusak FR-003: {nama: (bytes, alasan yang diharapkan, sheet pelanggaran)}."""
+    variants: dict[str, tuple[bytes, str, str]] = {}
+
+    def add(name: str, reason: str, sheet: str, mutate: Any, headers: Any = None) -> None:
+        sheets = kbli_mini_rows()
+        mutate(sheets)
+        variants[name] = (build_kbli_workbook(sheets, headers), reason, sheet)
+
+    def drop_row(sheet: str, code: str) -> Any:
+        return lambda s: s[sheet].remove(_kbli_row(s, sheet, code))
+
+    def set_cell(sheet: str, code: str, col: int, value: Any) -> Any:
+        return lambda s: _kbli_row(s, sheet, code).__setitem__(col, value)
+
+    add("jumlah_salah", "JUMLAH_SALAH", "Kamus 5 Digit", drop_row("Kamus 5 Digit", "01112"))
+    add("kode_ganda", "KODE_GANDA", "Kamus 5 Digit",
+        lambda s: s["Kamus 5 Digit"].append(list(_kbli_row(s, "Kamus 5 Digit", "01111"))))
+    add("induk_tidak_ada", "INDUK_TIDAK_ADA", "Subgolongan",
+        set_cell("Subgolongan", "1079", 3, "108"))
+    # 10794 menunjuk subgolongan 1071 yang ada, tetapi kodenya tidak diawali 1071.
+    add("awalan_induk", "KODE_TIDAK_DIAWALI_INDUK", "Kamus 5 Digit",
+        set_cell("Kamus 5 Digit", "10794", 8, "1071"))
+    add("kategori_induk", "KATEGORI_TIDAK_COCOK", "Golongan",
+        set_cell("Golongan", "107", 2, "A"))
+    add("redundan_5_digit", "KOLOM_INDUK_TIDAK_KONSISTEN", "Kamus 5 Digit",
+        set_cell("Kamus 5 Digit", "10794", 4, "01"))
+    add("kode_numerik", "KODE_BUKAN_TEKS", "Kamus 5 Digit",
+        set_cell("Kamus 5 Digit", "01111", 0, 1111))
+    add("judul_kosong", "JUDUL_KOSONG", "Golongan Pokok",
+        set_cell("Golongan Pokok", "10", 1, "   "))
+    add("halaman_huruf", "HALAMAN_TIDAK_SAH", "Kategori", set_cell("Kategori", "A", 2, "12a"))
+    add("halaman_float", "HALAMAN_TIDAK_SAH", "Kategori", set_cell("Kategori", "C", 3, 12.5))
+    add("halaman_bool", "HALAMAN_TIDAK_SAH", "Golongan", set_cell("Golongan", "011", 5, True))
+    add("halaman_negatif", "HALAMAN_TIDAK_SAH", "Subgolongan",
+        set_cell("Subgolongan", "0111", 6, -3))
+    add("sheet_hilang", "SHEET_TIDAK_ADA", "Golongan", lambda s: s.pop("Golongan"))
+    headers = {k: list(v) for k, v in KBLI_HEADERS.items()}
+    headers["Subgolongan"][6] = "Halaman PDF"
+    add("header_berbeda", "HEADER_BERBEDA", "Subgolongan", lambda s: None, headers)
+    return variants
+
+
+def build_kbli_valid_variants() -> bytes:
+    """Kamus mini sah: halaman teks digit/`int` 0, judul berspasi tepi, uraian berganti baris."""
+    sheets = kbli_mini_rows()
+    _kbli_row(sheets, "Kategori", "A")[2] = "0231"
+    _kbli_row(sheets, "Kategori", "C")[3] = 0
+    _kbli_row(sheets, "Golongan Pokok", "01")[1] = "  GOLONGAN POKOK UJI 01  "
+    _kbli_row(sheets, "Kamus 5 Digit", "01111")[12] = "Baris pertama uraian.\n- butir kedua  "
+    return build_kbli_workbook(sheets)
+
+
 def write_synthetic(out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     mixed, key = build_mixed()
