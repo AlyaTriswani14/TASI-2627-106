@@ -19,6 +19,24 @@ EXPECTED_CONTRACT_RESPONSES: dict[tuple[str, str], set[str]] = {
     ("get", "/api/reference/districts"): {"200", "401", "503"},
     ("get", "/api/reference/villages"): {"200", "401", "422", "503"},
     ("get", "/api/reference/form-options"): {"200", "401", "403"},
+    # Fitur 003 Fase 3 (contracts 003 §2.1).
+    ("get", "/api/reference/kbli/version"): {"200", "401", "503"},
+    # Fitur 003 Fase 4 (contracts 003 §2.2–§2.4).
+    ("get", "/api/reference/kbli/categories"): {"200", "401", "503"},
+    ("get", "/api/reference/kbli"): {"200", "401", "422", "503"},
+    ("get", "/api/reference/kbli/{code}"): {"200", "401", "404", "422", "503"},
+    # Fitur 003 Fase 6 (contracts 003 §3.1–§3.8; penyelarasan penuh di T124 Fase 7).
+    ("get", "/api/benchmark/options"): {"200", "401", "403"},
+    ("get", "/api/benchmark/manifests/available"): {"200", "401", "403"},
+    ("get", "/api/benchmark/manifests"): {"200", "401", "403"},
+    ("post", "/api/benchmark/manifests"): {"201", "401", "403", "422", "503"},
+    ("get", "/api/benchmark/runs"): {"200", "401", "403", "422"},
+    ("post", "/api/benchmark/runs"): {"201", "401", "403", "422", "503"},
+    ("get", "/api/benchmark/runs/{run_id}"): {"200", "401", "403", "404", "422"},
+    ("get", "/api/benchmark/runs/{run_id}/records"): {"200", "401", "403", "404", "422"},
+    ("get", "/api/benchmark/runs/{run_id}/calls"): {"200", "401", "403", "404", "422"},
+    ("get", "/api/benchmark/runs/{run_id}/manifest"): {"200", "401", "403", "404", "422"},
+    ("get", "/api/benchmark/runs/{run_id}/export"): {"200", "401", "403", "404", "422"},
     ("get", "/api/businesses"): {"200", "401", "403", "422"},
     ("post", "/api/businesses"): {"201", "401", "403", "409", "422", "503"},
     ("get", "/api/businesses/{business_id}"): {"200", "401", "403", "404", "422"},
@@ -294,3 +312,187 @@ def test_row_patch_actions_match_contract() -> None:
     assert set(schemas["MarkingInput"]["properties"]["status"]["enum"]) == {
         "USAHA_SAMA", "USAHA_BERBEDA", "BELUM_PASTI"
     }
+
+
+# --- T124: penyelarasan penuh dengan contracts 003 §1–§3 (galat, penolakan, parameter, skema) ---
+
+EXPECTED_SCHEMA_PROPERTIES_003: dict[str, set[str]] = {
+    # §2 Referensi KBLI.
+    "KbliVersionOut": {
+        "version_label", "publication", "source_filename", "source_sha256",
+        "entry_counts", "pdf_match_status", "pdf_matched_at", "loaded_at",
+    },
+    "KbliVersionBrief": {"version_label", "publication", "pdf_match_status"},
+    "KbliCategoryOut": {"code", "title", "major_group_count"},
+    "KbliCategoriesOut": {"version", "items"},
+    "KbliSearchItem": {"level", "code", "title", "match", "snippet"},
+    "KbliSearchOut": {"items", "total", "page", "page_size"},
+    "KbliEntryOut": {"level", "code", "title", "description", "book_page", "pdf_page"},
+    "KbliPathItem": {"level", "code", "title", "current"},
+    "KbliChildItem": {"level", "code", "title"},
+    "KbliDetailOut": {"entry", "path", "children", "version"},
+    # §3.1 Options.
+    "KbliOptionOut": {"version_label", "pdf_match_status"},
+    "Bm25IndexOptionOut": {"id", "content_sha256"},
+    "EmbeddingIndexOptionOut": {"id", "model_name", "is_simulated"},
+    "IndexesOptionOut": {"bm25", "embedding"},
+    "AdapterOptionOut": {"kind", "name", "status"},
+    "PromptOptionOut": {"file", "sha256", "conditions"},
+    "DinasRuleOptionOut": {"kind", "status", "version_label"},
+    "GlossaryFixtureOptionOut": {"file", "label"},
+    "BenchmarkLimitsOut": {
+        "timeout_seconds_max", "max_retries_max", "repeats_max", "samples_max",
+    },
+    "BenchmarkOptionsOut": {
+        "mode", "vector_backend", "kbli", "indexes", "adapters", "simulation_scenarios",
+        "conditions", "k_values", "fusion_methods", "retrieval_modes", "fewshot_counts",
+        "prompts", "dinas_rules", "glossary_fixtures", "limits",
+    },
+    # §3.2 Manifests.
+    "AvailableManifestItemOut": {"directory", "filename", "registered"},
+    "AvailableManifestsOut": {"items"},
+    "RegisterManifestInput": {"directory", "filename", "kind"},
+    "DevManifestOut": {
+        "id", "kind", "filename", "directory_key", "sha256", "record_count", "dataset_label",
+        "labels_available", "warnings", "registered_by", "registered_at", "is_active",
+    },
+    "DevManifestListOut": {"items"},
+    # §3.3–§3.5 Runs.
+    "FusionConfigInput": {"method", "rrf_c", "linear_weight_bm25", "pool_size"},
+    "AdapterConfigInput": {"kind", "simulation_scenario"},
+    "GlossaryConfigInput": {"source", "fixture_file"},
+    "BenchmarkRunCreateInput": {
+        "manifest_id", "conditions", "k_values", "fusion", "retrieval_mode", "adapter",
+        "prompt_file", "temperature", "repeats", "consistency_samples", "sample_temperature",
+        "fewshot_count", "fewshot_seed", "glossary", "timeout_seconds", "max_retries",
+    },
+    "RunProgressOut": {"done", "total"},
+    "RunManifestRefOut": {"id", "filename", "sha256", "dataset_label"},
+    "RejectionReasonOut": {"code", "message"},
+    "BenchmarkRunListItemOut": {
+        "id", "status", "mode", "conditions", "k_values", "fusion", "adapter", "is_simulated",
+        "simulation_label", "progress", "created_by", "created_at", "started_at", "finished_at",
+    },
+    "BenchmarkRunListOut": {"items", "page", "page_size", "total"},
+    "BenchmarkRunDetailOut": {
+        "id", "status", "mode", "config", "config_sha256", "manifest", "is_simulated",
+        "simulation_label", "rejection_reasons", "error_summary", "progress", "summary",
+        "created_by", "created_at", "started_at", "finished_at",
+    },
+    # §3.6–§3.8 Records, Calls, Export.
+    "BenchmarkRecordItemOut": {
+        "id", "config_key", "record_id", "payload", "masking_counts", "retrieval_status",
+        "candidates", "raw_output", "raw_output_masking_counts", "violations", "predicted_class",
+        "predicted_major_group", "output_status", "is_abstain", "label_major_group",
+        "label_class", "exclusion_reason", "created_at",
+    },
+    "BenchmarkRecordPageOut": {"items", "page", "page_size", "total"},
+    "ModelCallItemOut": {
+        "id", "record_id", "config_key", "call_kind", "attempt", "sample_index",
+        "adapter_kind", "adapter_name", "model_version", "params", "status", "duration_ms",
+        "tokens_in", "tokens_out", "token_null_reason", "cost", "cost_currency", "tariff_ref",
+        "cost_null_reason", "cache_used", "created_at",
+    },
+    "ModelCallPageOut": {"items", "page", "page_size", "total"},
+    "BenchmarkExportOut": {"label", "run", "summary", "records", "calls", "run_manifest"},
+}
+
+
+def test_fitur_003_component_schemas_match_contract() -> None:
+    schemas = _schemas()
+    for name, expected in EXPECTED_SCHEMA_PROPERTIES_003.items():
+        assert name in schemas, name
+        assert set(schemas[name].get("properties", {})) == expected, name
+    # Tanpa kredensial, URL layanan, konteks nama, atau kata "pemenang" pada skema fitur 003.
+    forbidden = {
+        "api_key", "base_url", "konteks_penyamaran", "owner_name", "business_name",
+        "pemenang", "winner", "risk", "perizinan", "oss", "kbli_2020",
+    }
+    for name in EXPECTED_SCHEMA_PROPERTIES_003:
+        props = set(schemas[name].get("properties", {}))
+        assert not (props & forbidden), (name, props & forbidden)
+
+
+def test_fitur_003_error_and_rejection_codes_match_contract() -> None:
+    from app.schemas.errors import ERROR_CODES
+    from app.services.standardization import manifests, research_guard
+
+    expected_errors = {
+        "KBLI_NOT_FOUND": (404, "Kode tidak ditemukan pada KBLI 2025."),
+        "KBLI_NOT_LOADED": (503, "Kamus KBLI 2025 belum dimuat."),
+        "MANIFEST_REJECTED": (422, "Manifest tidak dapat didaftarkan."),
+        "RUN_NOT_FOUND": (404, "Run tidak ditemukan."),
+    }
+    for code, value in expected_errors.items():
+        assert ERROR_CODES[code] == value, code
+    assert "violations" in set(_schemas()["ErrorBodySchema"]["properties"])
+
+    assert set(manifests.VIOLATION_MESSAGES) == {
+        "FORMAT_TIDAK_DIKENAL", "SPLIT_BUKAN_PENGEMBANGAN", "ID_UJI_TERKUNCI", "ID_GANDA",
+        "TEKS_WAJIB_KOSONG", "LABEL_TIDAK_SAH", "BERKAS_TIDAK_ADA", "NAMA_BERKAS_TIDAK_SAH",
+        "SUDAH_TERDAFTAR",
+    }
+
+    assert set(research_guard.MESSAGES) == {
+        "MANIFEST_BERUBAH", "MANIFEST_ID_UJI", "KAMUS_BELUM_DICOCOKKAN", "INDEKS_TIDAK_SEPASANG",
+        "ADAPTER_SIMULASI_RESEARCH", "EMBEDDING_SIMULASI_RESEARCH", "BM25_SAJA_RESEARCH",
+        "VECTOR_BACKEND_RESEARCH", "DATASET_SINTETIS_RESEARCH", "DAFTAR_ID_UJI_TIDAK_ADA",
+        "DAFTAR_ID_UJI_SINTETIS_RESEARCH", "ADAPTER_TIDAK_SIAP",
+        "GLOSARIUM_MENUNGGU_DOKUMEN_DINAS", "FIXTURE_GLOSARIUM_BUKAN_DEVELOPMENT",
+        "JUMLAH_MANIFEST_BUKAN_100", "CONTOH_P2B_TIDAK_CUKUP",
+    }
+
+
+def test_fitur_003_query_and_header_parameters_match_contract() -> None:
+    expected_query = {
+        ("get", "/api/reference/kbli"): {"q", "level", "page", "page_size"},
+        ("get", "/api/benchmark/runs"): {"page", "page_size"},
+        ("get", "/api/benchmark/runs/{run_id}/records"): {"config_key", "page", "page_size"},
+        ("get", "/api/benchmark/runs/{run_id}/calls"): {"page", "page_size"},
+    }
+    for (method, path), names in expected_query.items():
+        qparams = _params(method, path, "query")
+        assert set(qparams) == names, path
+        ps = qparams["page_size"]["schema"]
+        assert ps.get("minimum") == 1 and ps.get("maximum") == 50 and ps.get("default") == 20, path
+        pg = qparams["page"]["schema"]
+        assert pg.get("minimum") == 1 and pg.get("default") == 1, path
+
+    kbli_level = _params("get", "/api/reference/kbli", "query")["level"]["schema"]
+    assert kbli_level.get("default") == "SEMUA"
+    assert set(kbli_level.get("enum", [])) == {
+        "SEMUA", "KATEGORI", "GOLONGAN_POKOK", "GOLONGAN", "SUBGOLONGAN", "KELOMPOK",
+    }
+
+    for path in ("/api/benchmark/manifests", "/api/benchmark/runs"):
+        headers = {n.lower(): p for n, p in _params("post", path, "header").items()}
+        assert "idempotency-key" in headers, path
+        assert headers["idempotency-key"].get("required") is True, path
+
+
+def test_fitur_003_response_models_match_contract() -> None:
+    expected = {
+        ("get", "/api/reference/kbli/version", "200"): "KbliVersionOut",
+        ("get", "/api/reference/kbli/categories", "200"): "KbliCategoriesOut",
+        ("get", "/api/reference/kbli", "200"): "KbliSearchOut",
+        ("get", "/api/reference/kbli/{code}", "200"): "KbliDetailOut",
+        ("get", "/api/benchmark/options", "200"): "BenchmarkOptionsOut",
+        ("get", "/api/benchmark/manifests/available", "200"): "AvailableManifestsOut",
+        ("get", "/api/benchmark/manifests", "200"): "DevManifestListOut",
+        ("post", "/api/benchmark/manifests", "201"): "DevManifestOut",
+        ("get", "/api/benchmark/runs", "200"): "BenchmarkRunListOut",
+        ("post", "/api/benchmark/runs", "201"): "BenchmarkRunDetailOut",
+        ("get", "/api/benchmark/runs/{run_id}", "200"): "BenchmarkRunDetailOut",
+        ("get", "/api/benchmark/runs/{run_id}/records", "200"): "BenchmarkRecordPageOut",
+        ("get", "/api/benchmark/runs/{run_id}/calls", "200"): "ModelCallPageOut",
+        ("get", "/api/benchmark/runs/{run_id}/export", "200"): "BenchmarkExportOut",
+    }
+    for (method, path, status), name in expected.items():
+        content = _operation(method, path)["responses"][status]["content"]["application/json"]
+        assert _ref_name(content["schema"]) == name, (method, path)
+
+    manifest_content = _operation("get", "/api/benchmark/runs/{run_id}/manifest")["responses"][
+        "200"
+    ]["content"]
+    assert "application/json" in manifest_content
+

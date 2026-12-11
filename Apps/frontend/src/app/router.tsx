@@ -17,6 +17,10 @@ import { DraftsPage } from "../features/drafts/DraftsPage";
 import { DuplicatePairPage } from "../features/duplicates/DuplicatePairPage";
 import { DuplicatePairsPage } from "../features/duplicates/DuplicatePairsPage";
 import { ImportListPage } from "../features/imports/ImportListPage";
+import { BenchmarkPage } from "../features/benchmark/BenchmarkPage";
+import { BenchmarkRunPage } from "../features/benchmark/BenchmarkRunPage";
+import { KbliDetailPage } from "../features/kbli/KbliDetailPage";
+import { KbliExplorerPage } from "../features/kbli/KbliExplorerPage";
 import { ImportPreviewPage } from "../features/imports/ImportPreviewPage";
 import { ImportUploadPage } from "../features/imports/ImportUploadPage";
 import { SummaryNoticePage } from "../features/summary/SummaryNoticePage";
@@ -84,6 +88,10 @@ export const router = createBrowserRouter([
             element: <RequireLeader />,
             children: [{ path: "rekap", element: <SummaryNoticePage /> }],
           },
+          // Referensi KBLI 2025 untuk ketiga peran: di bawah RequireAuth, di luar RequireNotLeader
+          // (fitur 003 T062, R6).
+          { path: "referensi/kbli", element: <KbliExplorerPage /> },
+          { path: "referensi/kbli/:kode", element: <KbliDetailPage /> },
           {
             element: <RequireNotLeader />,
             children: [
@@ -110,6 +118,8 @@ export const router = createBrowserRouter([
               { path: "impor/:id", element: <ImportPreviewPage /> },
               { path: "duplikat", element: <DuplicatePairsPage /> },
               { path: "duplikat/:id", element: <DuplicatePairPage /> },
+              { path: "benchmark", element: <BenchmarkPage /> },
+              { path: "benchmark/:id", element: <BenchmarkRunPage /> },
             ],
           },
         ],

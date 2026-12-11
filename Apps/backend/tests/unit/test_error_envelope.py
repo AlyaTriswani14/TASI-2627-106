@@ -79,6 +79,11 @@ CONTRACT = {
         "Masih ada baris bermasalah. Perbaiki atau kecualikan sebelum konfirmasi.",
     ),
     "BATCH_STATE_CONFLICT": (409, "Status impor sudah berubah. Muat ulang halaman."),
+    # Fitur 003 (specs/003-kamus-kbli-dan-benchmark/contracts/api.md §1; T030).
+    "KBLI_NOT_FOUND": (404, "Kode tidak ditemukan pada KBLI 2025."),
+    "KBLI_NOT_LOADED": (503, "Kamus KBLI 2025 belum dimuat."),
+    "MANIFEST_REJECTED": (422, "Manifest tidak dapat didaftarkan."),
+    "RUN_NOT_FOUND": (404, "Run tidak ditemukan."),
 }
 
 
@@ -192,3 +197,14 @@ def test_validation_response_never_echoes_input(client: TestClient) -> None:
     # Hanya kunci `field` dan `message` per isian; tidak ada `input`/`ctx` bawaan Pydantic.
     for item in response.json()["error"]["fields"]:
         assert set(item) == {"field", "message"}
+
+
+def test_manifest_rejected_carries_violations() -> None:
+    """Fitur 003 (kontrak §1): `violations[]` berisi kode, pesan, ID pseudonim, dan total."""
+    violation = {"code": "ID_GANDA", "message": "ID record muncul lebih dari sekali.",
+                 "record_ids": ["DEV-0002"], "total": 1}
+    error = AppError("MANIFEST_REJECTED", extra={"violations": [violation]})
+    body = error.body()["error"]
+    assert body["code"] == "MANIFEST_REJECTED"
+    assert body["message"] == "Manifest tidak dapat didaftarkan."
+    assert body["violations"] == [violation]

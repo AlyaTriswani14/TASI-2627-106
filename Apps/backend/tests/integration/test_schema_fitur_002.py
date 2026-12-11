@@ -7,6 +7,7 @@ import uuid
 
 import pytest
 from alembic import command
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
@@ -143,14 +144,21 @@ def test_downgrade_to_0003_and_upgrade_backfills_keys(clean_db: str) -> None:
         engine.dispose()
     assert type_key == identity_key("Tenun  Ulos.") == "tenunulos"
     assert owner_key == identity_key("PENGUSAHA Contoh, 01") == "pengusahacontoh01"
-    assert head == "0006_trigger_aturan"
+    # Head ditentukan skrip migrasi (fitur 003 menambah 0007–0008), bukan nama revisi tetap.
+    assert head == ScriptDirectory.from_config(config).get_current_head()
 
 
 # --- rule_versions --------------------------------------------------------------------------
 
 
 def test_seeded_rules_active_with_matching_checksum(db_session: Session) -> None:
-    rows = db_session.query(RuleVersion).order_by(RuleVersion.kind).all()
+    # Hanya dua jenis fitur 002; tiga aturan dinas fitur 003 diuji di test_schema_fitur_003.py.
+    rows = (
+        db_session.query(RuleVersion)
+        .filter(RuleVersion.kind.in_(("SKALA_USAHA", "NORMALISASI_MODAL")))
+        .order_by(RuleVersion.kind)
+        .all()
+    )
     assert [(r.kind, r.version_label, r.is_active) for r in rows] == [
         ("NORMALISASI_MODAL", "modal-v1", True),
         ("SKALA_USAHA", "pp7-2021-v1", True),

@@ -1,0 +1,29 @@
+{
+  "format": "glosarium-uji-v1",
+  "dataset_label": "SINTETIS",
+  "label": "uji perangkat lunak",
+  "description": "Glosarium sintetis untuk uji perangkat lunak pada mode development saja. Bukan glosarium P2a dan bukan pedoman KBLI dinas.",
+  "entries": [
+    {
+      "istilah": "istilah-uji-1",
+      "padanan": "padanan sintetis 1",
+      "dokumen_sumber": "fixture sintetis (bukan dokumen dinas)",
+      "versi_dokumen": "sintetis-v1",
+      "label": "uji perangkat lunak"
+    },
+    {
+      "istilah": "istilah-uji-2",
+      "padanan": "padanan sintetis 2",
+      "dokumen_sumber": "fixture sintetis (bukan dokumen dinas)",
+      "versi_dokumen": "sintetis-v1",
+      "label": "uji perangkat lunak"
+    },
+    {
+      "istilah": "istilah-uji-3",
+      "padanan": "padanan sintetis 3",
+      "dokumen_sumber": "fixture sintetis (bukan dokumen dinas)",
+      "versi_dokumen": "sintetis-v1",
+      "label": "uji perangkat lunak"
+    }
+  ]
+}

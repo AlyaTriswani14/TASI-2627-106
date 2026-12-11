@@ -9,6 +9,17 @@
   mengosongkan tabel impor dan riwayat penandaan duplikat, tetapi tidak `rule_versions`.
 - Fitur 002 (T088): skala per kriteria dihitung dari aturan `SKALA_USAHA` aktif dan ikut snapshot
   revisi 1.
+- Fitur 003 (T031): `--reset` juga mengosongkan manifest pengembangan, run benchmark, hasil per
+  record, dan log pemanggilan model (TRUNCATE tidak memicu trigger append-only 0008). Tiga aturan
+  dinas `menunggu-dokumen-dinas` (`rule_versions`) tetap. Kamus KBLI, catatan pencocokan PDF oleh
+  manusia, dan indeks retrieval tidak dikosongkan: ingest dan build index idempoten per checksum
+  (Fase 3 dan Fase 5), dan catatan pencocokan PDF adalah jejak pemeriksaan manusia.
+- Fitur 003 (T045): seed memuat kamus resmi `Apps/data/reference/Kamus_KBLI_2025.xlsx` lewat ingest
+  yang sama dengan perintah internal (pelaku alat internal, `loaded_by` null). Checksum yang sudah
+  dimuat dilewati tanpa penulisan, sehingga seed kedua tidak membuat versi baru.
+- Fitur 003 (T084): setelah ingest, seed membangun indeks BM25 dan embedding simulasi
+  `simulasi-hash-v1` untuk versi kamus aktif (`build_indexes`, idempoten per checksum: seed kedua
+  memakai baris indeks yang sama).
 """
 
 import argparse
@@ -33,6 +44,7 @@ from app.services.duplicates import normalize_name
 from app.services.quality.identity_keys import identity_key
 from app.services.quality.rules import load_active_rule
 from app.services.quality.scale import scale_columns
+from app.services.standardization import build_indexes, kbli_ingest
 from app.settings import get_settings
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "seed_001.json"
@@ -40,6 +52,10 @@ NAMESPACE = uuid.UUID("5d0b6f1e-0001-4c3a-9a51-7e1d2c000001")  # tetap; jangan d
 
 # Data usaha yang dikosongkan oleh --reset (TRUNCATE tidak memicu trigger append-only).
 RESET_TABLES = (
+    "model_calls",
+    "benchmark_record_results",
+    "benchmark_runs",
+    "dev_manifests",
     "duplicate_staff_markings",
     "audit_events",
     "business_revisions",
@@ -172,10 +188,17 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
             reason="DATA_AWAL_SINTETIS",
         )
     session.flush()
+
+    # Fitur 003 (T045): kamus KBLI resmi, idempoten per SHA-256 (alat internal, tanpa --actor).
+    kbli = kbli_ingest.ingest_file(session, kbli_ingest.OFFICIAL_FILE)
+    # Fitur 003 (T084): indeks retrieval untuk versi aktif, idempoten per checksum.
+    indexes = build_indexes.build_indexes(session)
     return {
+        "indeks": indexes,
         "desa": len(data["villages"]),
         "akun": len(data["users"]),
         "usaha": len(data["businesses"]),
+        "kbli": kbli,
     }
 
 
@@ -195,7 +218,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         summary = seed(session, password, reset=args.reset)
         session.commit()
-    except SeedError as exc:
+    except (SeedError, kbli_ingest.KbliIngestError, build_indexes.BuildIndexError) as exc:
         session.rollback()
         print(f"Gagal: {exc}", file=sys.stderr)
         sys.exit(1)
@@ -205,6 +228,14 @@ def main(argv: list[str] | None = None) -> None:
         f"Seed sintetis dimuat: {summary['desa']} desa, {summary['akun']} akun, "
         f"{summary['usaha']} usaha (data awal sintetis)."
     )
+    kbli = summary["kbli"]
+    state = "dimuat" if kbli.status == "DIMUAT" else "sudah dimuat sebelumnya"
+    print(
+        f"Kamus KBLI 2025 {state}: versi {kbli.version_id}, "
+        f"{kbli_ingest.format_counts(kbli.entry_counts)}."
+    )
+    for line in build_indexes.describe(summary["indeks"]):
+        print(line)
 
 
 if __name__ == "__main__":

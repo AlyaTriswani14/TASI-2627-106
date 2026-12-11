@@ -19,6 +19,7 @@ data/raw/
 data/private/
 data/processed/
 data/reference-local/
+data/benchmark-local/
 data/exports/
 experiments/artifacts/
 logs/

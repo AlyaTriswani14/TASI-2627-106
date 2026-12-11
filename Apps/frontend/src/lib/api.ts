@@ -15,6 +15,10 @@ export type ApiErrorKind =
   | "ROWS_UNRESOLVED"
   | "BATCH_STATE_CONFLICT"
   | "REIMPORT_CONFIRMATION_REQUIRED"
+  | "KBLI_NOT_FOUND"
+  | "KBLI_NOT_LOADED"
+  | "MANIFEST_REJECTED"
+  | "RUN_NOT_FOUND"
   | "NETWORK"
   | "UNKNOWN";
 
@@ -38,16 +42,22 @@ const KNOWN_CODES: ReadonlySet<string> = new Set([
   "ROWS_UNRESOLVED",
   "BATCH_STATE_CONFLICT",
   "REIMPORT_CONFIRMATION_REQUIRED",
+  // Fitur 003 (contracts 003 §1).
+  "KBLI_NOT_FOUND",
+  "KBLI_NOT_LOADED",
+  "MANIFEST_REJECTED",
+  "RUN_NOT_FOUND",
 ]);
 
-// Atribut tambahan amplop fitur 002 (tidak pernah memuat nilai sel atau nama berkas).
+// Atribut tambahan amplop fitur 002/003 (tidak pernah memuat nilai sel atau nama berkas).
 export interface ApiErrorDetails {
   reason?: string;
   row_numbers?: number[];
   total?: number;
   previous_batch?: unknown;
+  violations?: { code: string; message: string; record_ids: string[]; total: number }[];
 }
-const DETAIL_KEYS = ["reason", "row_numbers", "total", "previous_batch"] as const;
+const DETAIL_KEYS = ["reason", "row_numbers", "total", "previous_batch", "violations"] as const;
 
 export const NETWORK_MESSAGE =
   "Koneksi terputus. Isian Anda belum tersimpan; periksa koneksi lalu coba lagi.";

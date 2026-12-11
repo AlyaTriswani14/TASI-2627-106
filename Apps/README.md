@@ -2,6 +2,8 @@
 
 Panduan pembangunan prototipe penelitian TASI-2627-106 untuk DKUKMPP Kabupaten Toba. Aplikasi membantu operator desa menghimpun data UMKM, memetakan jenis usaha ke KBLI 2025, dan menyerahkan keluaran yang perlu diperiksa kepada staf dinas.
 
+**Status 10 Desember 2026:** fitur `003-kamus-kbli-dan-benchmark` (tahap T4, Fase 1–7, T001–T134) selesai dibangun dan diuji otomatis; gladi manual peramban (`quickstart.md §4` 1–19), pencocokan 30 entri PDF oleh manusia (`kbli_pdf_check record`), dan uji kesetaraan `pgvector` di Compose **BELUM DIUJI/DILAKUKAN**. Semua run memakai simulasi/sintetis dan **tidak menghasilkan angka penelitian atau model pemenang**. Lihat "Status fitur 003 Fase 7 / titik henti T4" di bawah.
+
 **Status 9 Desember 2026:** fitur `002-impor-dan-kualitas-data` (tahap T3, Fase 1–9, T001–T116) selesai dibangun dan diuji otomatis; gladi manual peramban dan pengukuran SC-002 **BELUM DIUJI**. Lihat "Status fitur 002 Fase 9 / titik henti T3" di bawah. **Data asli dinas tidak boleh diimpor** sampai pemusnahan snapshot (FR-033, KT-81) dibangun dan diuji.
 
 **Status 3 Desember 2026:** fitur `001-fondasi-pendataan` (`T0`–`T2`, Fase 1–8) selesai dibangun dan diverifikasi secara otomatis (`pytest`, `ruff`, `typecheck`, `Vitest`, `Playwright` desktop & ponsel `390 px`, `OpenAPI`). Pengujian penerimaan manusia (`SC-002`) dan gladi manual peramban lengkap oleh pengguna dicatat terpisah di bawah.
@@ -316,3 +318,159 @@ Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi penelit
 - **Data asli dinas tidak boleh diimpor** sebelum prosedur pemusnahan snapshot FR-033 dibangun dan diuji (constitution v2.2.0 Prinsip V, KT-81). Snapshot berkas dan nilai sumber tidak dapat diubah atau dihapus setelah konfirmasi.
 - **Skala menurut penjualan memakai pemetaan kisaran contoh** (berlabel "contoh, menunggu konfirmasi dinas") dan **skala tunggal belum aktif** (`BELUM_AKTIF`) sampai DKUKMPP memutuskan kebijakannya.
 - Sinonim header berlabel contoh; kecocokannya dengan struktur workbook dinas belum diketahui. Referensi wilayah masih desa contoh `99.99…`, bukan referensi Kemendagri.
+
+## Status fitur 003 Fase 3 / US1 kamus KBLI 2025 berversi (9 Desember 2026)
+
+Kamus resmi `Apps/data/reference/Kamus_KBLI_2025.xlsx` dimuat lewat perintah internal (tidak ada endpoint unggah). Validasi menyeluruh sebelum menulis, atomik, idempoten per SHA-256; kode KBLI wajib sel teks (nol awal tidak diperbaiki), halaman `int` nonnegatif atau teks digit disimpan teks (KT-147, KT-154). Baru: `app/services/standardization/{kbli_ingest,kbli_pdf_check,research_guard}.py`, `app/api/reference_kbli.py` (`GET /api/reference/kbli/version`, semua peran yang masuk; 401 tanpa sesi; 503 `KBLI_NOT_LOADED`), `app/schemas/kbli.py`; `seed` memuat kamus yang sama. Keputusan: KT-153–KT-157.
+
+### Perintah yang sudah dijalankan (PowerShell, `Apps/backend/`, 9 Desember 2026)
+
+```powershell
+uv run alembic upgrade head
+uv run python -m app.services.standardization.kbli_ingest --file ..\data\reference\Kamus_KBLI_2025.xlsx
+#   -> Kamus KBLI dimuat: versi …, jumlah per tingkat 22/87/257/519/1559, status PDF BELUM_DICOCOKKAN
+uv run python -m app.services.standardization.kbli_ingest --file ..\data\reference\Kamus_KBLI_2025.xlsx
+#   -> Kamus sudah dimuat (versi …); tidak ada perubahan.
+uv run ruff check .; uv run pytest tests/unit; uv run pytest tests/integration
+```
+
+Opsi `--actor <username staf>` mencatat pemuat; operator/pimpinan ditolak (teruji otomatis). `uv run python -m app.seed --reset` kini juga memuat kamus (teruji lewat `test_seed.py` pada `umkm_test`; tidak dijalankan ulang pada `umkm` di sesi ini).
+
+### Hasil uji aplikasi (data sintetis + kamus resmi)
+
+- `uv run ruff check .`: hanya I001 lama di `tests/unit/test_row_evaluation.py` (berkas tidak disentuh).
+- `uv run pytest tests/unit`: **479/479 lulus**.
+- `uv run pytest tests/integration` (Laragon PostgreSQL 17.12, `umkm_test`): **443/443 lulus** (7 menit 46 detik).
+
+### Belum dilakukan dan batas Fase 3
+
+- **Pencocokan 30 entri terhadap PDF oleh manusia: BELUM DILAKUKAN.** Perintah `kbli_pdf_check sample`/`record` (quickstart 003 §6) belum dijalankan pada `umkm`; lembar hanya boleh di `Apps/data/reference-local/` dan diisi pemeriksa manusia, bukan agen/LLM. Status kamus tetap `BELUM_DICOCOKKAN`, sehingga mode research menolak kamus ini.
+- Penjelajah KBLI dibangun di Fase 4 (lihat bagian berikut); retrieval (Fase 5) dan benchmark (Fase 6) belum dibangun. Ini pengujian perangkat lunak, bukan evaluasi penelitian.
+
+## Status fitur 003 Fase 4 / US2 penjelajah & detail KBLI 2025 (9–10 Desember 2026) — Titik Henti Demo KBLI
+
+Penjelajah ala OSS untuk operator desa, staf dinas, dan pimpinan (tanpa data usaha). Backend: `app/services/standardization/kbli_search.py` (peringkat kode persis → awalan kode → judul → uraian, lalu tingkat dan kode; `ILIKE` ter-escape `COLLATE "C"`; kata kunci `q` tidak dicatat di log), rute `GET /api/reference/kbli/categories`, `GET /api/reference/kbli` (`q`, `level`, `page`, `page_size` ≤ 50), `GET /api/reference/kbli/{code}` (404 `KBLI_NOT_FOUND` tanpa saran); semua memakai `current_user` (401 tanpa sesi, 503 `KBLI_NOT_LOADED`). Frontend: `/referensi/kbli` (22 kartu kategori A–V, pencarian, filter tingkat; hanya kata kunci berbentuk kode yang ditulis ke URL `?kode=`) dan `/referensi/kbli/:kode` (uraian, halaman buku/PDF BPS, versi kamus, panel Struktur Klasifikasi "Anda di sini" + turunan, catatan bahwa perizinan/risiko/PB UMKU/konversi 2020 bukan bagian prototipe); menu "KBLI 2025" untuk ketiga peran (`app/navItems.ts`). Tanpa migrasi dan tanpa dependensi baru. Keputusan: KT-158–KT-161.
+
+### Perintah yang sudah dijalankan
+
+```powershell
+# Apps/backend/
+uv run ruff check .; uv run pytest tests/unit; uv run pytest tests/integration
+# Apps/frontend/ (Set-Location G:\TASI-2627-106\Apps\frontend)
+npm.cmd run typecheck; npm.cmd run test; npm.cmd run build; npm.cmd run test:e2e
+```
+
+`test:e2e` memakai ulang server yang sudah berjalan di port 8000/5173 (`reuseExistingServer`). Hentikan `uvicorn` lama (tanpa `--reload`) sebelum menjalankan E2E setelah kode backend berubah; bila tidak, uji berjalan terhadap kode lama (KT-161).
+
+### Hasil uji aplikasi (data sintetis + kamus resmi)
+
+- `uv run ruff check .`: hanya I001 lama di `tests/unit/test_row_evaluation.py`.
+- `uv run pytest tests/unit`: **479/479 lulus**; `uv run pytest tests/integration`: **501/501 lulus** (9 menit 48 detik), termasuk SC-005 (2.444 kode, kode persis urutan pertama) dan SC-004 lokal (200 permintaan campuran, p95 22 ms — satu pengukuran di laptop pengembang, bukan klaim KNF-07).
+- `npm.cmd run typecheck` dan `npm.cmd run build`: lulus; `npm.cmd run test` (Vitest): **116/116 lulus**.
+- `npm.cmd run test:e2e` (10 Desember 2026, server dinyalakan Playwright): **10/10 lulus** — `demo-t0-t2`, `impor-t3`, dan `kbli-t4` (3 uji) pada desktop dan 390 px. Percobaan 9 Desember terhadap server lama gagal 8 uji (KT-161).
+
+### Belum dilakukan dan batas Fase 4
+
+- **Pencocokan 30 entri terhadap PDF oleh manusia: BELUM DILAKUKAN**; kamus tetap `BELUM_DICOCOKKAN` (ditampilkan di penjelajah dan detail).
+- **Gladi manual quickstart 003 §4 (skenario 1–8 dan 19) di peramban: BELUM DIUJI.**
+- Tautan "Benchmark" untuk staf ditambahkan di Fase 6 (KT-160). Retrieval dibangun di Fase 5 (bagian berikut); benchmark (Fase 6) belum dibangun. Ini pengujian perangkat lunak, bukan evaluasi penelitian.
+
+## Status fitur 003 Fase 5 / US3 penyamaran, BM25, embedding simulasi, fusi (10 Desember 2026)
+
+Modul baru di `app/services/standardization/`: `text_normalizer.py` (`teks-v1`; peta singkatan kosong `Apps/experiments/configs/peta-singkatan-teks-v1.json`), `masking.py` (`penyamaran-v1`: surel, NIK/NIB/telepon termasuk pola `0812xxx`, sapaan + nama berhuruf kapital, token nama pemilik ≥ 3 huruf, frasa utuh nama usaha → `[DISAMARKAN]`; payload tiga isian; pembungkus `<data_usaha>…</data_usaha>`; `mask_raw_output` untuk Fase 6), `bm25.py` (BM25 Okapi mandiri `k1=1.2`, `b=0.75`), `embedding.py` (`simulasi-hash-v1` 256-d berlabel simulasi; adapter nyata "tidak dikonfigurasi"), `vector_store.cosine_search` (jalur `pgvector` eksak dan `python`), `build_indexes.py` (idempoten per checksum), `retrieval.py` (RRF `c=60`/linear, k ∈ {5, 10, 20}, `BM25_SAJA`, `KANDIDAT_KOSONG`, `INDEKS_TIDAK_SEPASANG`), dan `research_guard.check_retrieval`. `seed` kini juga membangun kedua indeks. Retrieval baru dipanggil dari uji; pemanggilan lewat run ada di Fase 6. Tanpa migrasi dan dependensi baru. Keputusan: KT-162–KT-167.
+
+### Perintah yang sudah dijalankan (PowerShell, `Apps/backend/`, 10 Desember 2026)
+
+```powershell
+uv run python -m app.services.standardization.build_indexes
+#   -> Indeks BM25 dibuat … (1559 kelompok, teks-v1). Indeks embedding simulasi-hash-v1 dibuat … (simulasi — bukan hasil penelitian).
+uv run python -m app.services.standardization.build_indexes
+#   -> … sudah ada, dipakai ulang (ID sama)
+uv run python -m app.seed --reset
+#   -> 3 desa, 4 akun, 8 usaha; kamus sudah dimuat; kedua indeks sudah ada, dipakai ulang
+uv run ruff check .; uv run pytest tests/unit; uv run pytest tests/integration
+```
+
+### Hasil uji aplikasi (data sintetis + kamus resmi)
+
+- `uv run ruff check .`: hanya I001 lama di `tests/unit/test_row_evaluation.py` (berkas tidak disentuh).
+- `uv run pytest tests/unit`: **573/573 lulus**; `uv run pytest tests/integration`: **523 lulus, 20 skip** (12 menit 6 detik). Yang skip adalah `test_vector_parity.py` (20 kueri): "ekstensi vector tidak tersedia (Laragon)".
+- Waktu retrieval satu record (`umkm`, Laragon, backend `python`, `HIBRIDA`, k=10): panggilan pertama 531 ms (mengisi cache), 40 berikutnya median 29 ms, p95 31 ms. Target uji 300 ms terpenuhi setelah cache terisi, tidak pada panggilan pertama. Ini satu pengukuran lokal, bukan klaim.
+
+### Belum dilakukan dan batas Fase 5
+
+- **Jalur `pgvector` dan uji kesetaraan peringkat: BELUM DIUJI** (perlu Compose `pgvector/pgvector:0.8.1-pg17`).
+- ⏳ Model embedding multibahasa belum dipilih; semua indeks embedding adalah simulasi dan ditolak mode research untuk P1/P2a/P2b `HIBRIDA`. Peta singkatan `teks-v1` masih kosong.
+- Kamus tetap `BELUM_DICOCOKKAN`. Benchmark, adapter model, validator, dan halaman `/benchmark` dibangun di Fase 6.
+
+## Status fitur 003 Fase 6 / US4–US6 manifest, adapter, runner, worker, dan halaman `/benchmark` (10 Desember 2026)
+
+Modul baru backend (`app/services/standardization/`): `manifests.py` (hanya `BENCHMARK_MANIFEST_DIRS`, tolak kunci identitas, split uji, ID ganda, ID uji aktif, berkas > 5 MB, path traversal `..`/`/`/`\`, simpan metadata saja), `adapters.py` (protokol `ModelAdapter`, simulasi 9 skenario + pencampuran modulo, lokal/proprietary hanya status `TIDAK_DIKONFIGURASI`/`BELUM_DIIMPLEMENTASI` tanpa klien HTTP dan tanpa pengalihan otomatis), `prompts.py` (baca `Apps/experiments/prompts/`, SHA-256 + isi masuk manifest run), `validator.py` (`validator-v1`, 9 kode pelanggaran termasuk `KODE_DI_LUAR_KANDIDAT` khusus P1/P2a/P2b dan batas 2 kalimat dengan pengecualian singkatan), `metrics.py` (himpunan evaluasi bersama, `LABEL_BELUM_TERSEDIA`/`BELUM_TERSEDIA`, *nearest-rank* p95, aturan seleksi tanpa kata "pemenang"), `research_guard.py` (16 kode penolakan kontrak §3.4; kasus B0-only/B1-only tetap sah dari `EMBEDDING_SIMULASI_RESEARCH`/`VECTOR_BACKEND_RESEARCH`), `runner.py` (FR-041 `businesses` utuh, pemeriksaan privasi keluaran mentah sebelum simpan, log `model_calls` + alasan token/biaya kosong), dan `worker.py` (1 thread antrean `FOR UPDATE SKIP LOCKED`, komit per record, pemulihan run yatim saat startup; `BENCHMARK_WORKER_ENABLED=false` pada uji normal). Rute khusus staf (`require_staff`, 403 untuk operator/pimpinan): 11 endpoint `/api/benchmark/**` di `app/api/benchmark.py` + `app/schemas/benchmark.py`. Frontend (`src/features/benchmark/`): `ManifestPanel`, `RunConfigForm`, `BenchmarkPage` (polling 3 dtk), `BenchmarkRunPage` (read-only berlabel simulasi, tanpa kata pemenang), rute `RequireStaff` `/benchmark` & `/benchmark/:id`, tautan `Benchmark` khusus staf di `navItems.ts`, dan gaya responsif `390 px` di `app.css`. Tanpa migrasi dan tanpa dependensi runtime baru. Keputusan: KT-168–KT-173; KT-136–KT-141, KT-144 diterapkan.
+
+### Hasil uji aplikasi (data sintetis + kamus resmi)
+
+- `uv run ruff check .`: hanya I001 pra-ada `tests/unit/test_row_evaluation.py` (berkas tidak disentuh).
+- `uv run pytest tests/unit`: **633/633 lulus** (termasuk `test_manifests`, `test_adapters`, `test_prompts`, `test_validator`, `test_metrics`, `test_research_guard`, `test_openapi_contract`).
+- `uv run pytest tests/integration` (Laragon PostgreSQL 17.12, `umkm_test`): **559 lulus, 20 skip** (22 mnt 38 dtk; `test_vector_parity.py` skip karena ekstensi `vector` tidak tersedia di Laragon). Termasuk `test_manifest_registration`, `test_benchmark_run`, `test_benchmark_calls`, `test_benchmark_worker` (thread nyata), `test_benchmark_research_mode`, `test_benchmark_access` (401/403/404), dan `test_dinas_rules_p2a`.
+- Dari `G:\TASI-2627-106\Apps\frontend`: `npm.cmd run typecheck` dan `npm.cmd run build` (150 modul) lulus; `npm.cmd run test` (Vitest): **126/126 lulus** (13 berkas, termasuk `benchmarkFormat.test.ts`, `runConfig.test.ts`, dan `navItems.test.ts`).
+- Pemeriksaan singkat pekerja latar nyata (T121): `uvicorn` lokal di port `8010` (`BENCHMARK_WORKER_ENABLED=true`) memproses satu run B0 k=5 atas `manifest_pengembangan_kecil.json` dengan transisi `ANTRE -> BERJALAN -> SELESAI` (10/10, berlabel `simulasi/sintetis — bukan hasil penelitian`); basis data `umkm` lalu dikembalikan ke kondisi awal dengan `uv run python -m app.seed --reset`.
+
+### Belum dilakukan dan batas Fase 6
+
+- Semua run memakai **adapter simulasi** dan **manifest sintetis**; **tidak menghasilkan angka penelitian atau model pemenang**.
+- ⏳ Model LLM lokal/proprietary, kredensial, GPU/API, tarif bertanggal, pedoman KBLI DKUKMPP (glosarium P2a/aturan pengodean/padanan klaster), gold standard 100 pengembangan + daftar 400 ID uji resmi, pencocokan PDF oleh manusia, dan pengujian jalur `pgvector` di Compose masih menunggu.
+- Fase 7 (privasi log server nyata, penyelarasan penuh OpenAPI, Playwright `benchmark-t4.spec.ts`, dan gladi manual quickstart §4) belum dikerjakan.
+
+## Status fitur 003 Fase 7 / titik henti T4 (10 Desember 2026)
+
+Fase penutup melengkapi uji lintas fitur dan menyelaraskan kontrak API; satu penyesuaian kode aplikasi dilakukan untuk OpenAPI `GET /api/benchmark/runs/{run_id}/export` (`response_model=BenchmarkExportOut` pada `app/api/benchmark.py`, KT-174). Baru: `tests/integration/test_benchmark_log_privacy.py` (privasi log pada proses `uvicorn` terpisah, DB, dan ekspor, KT-175), 4 uji kontrak penuh fitur 003 di `tests/unit/test_openapi_contract.py` (KT-174), dan Playwright `frontend/e2e/benchmark-t4.spec.ts` (desktop & `390 px`, reset seed per proyek, KT-176). Status KT-126–KT-145 diperbarui; keputusan baru: KT-174–KT-176.
+
+### Ringkasan tahap T4 (fitur 003)
+
+- Halaman untuk semua peran masuk: `/referensi/kbli` (penjelajah 22 kategori A–V, pencarian, filter tingkat; `q` tidak ditulis ke URL/log) dan `/referensi/kbli/:kode` (uraian, halaman buku/PDF BPS, Struktur Klasifikasi "Anda di sini" + turunan).
+- Halaman khusus staf dinas: `/benchmark` (status lingkungan, pendaftaran manifest dari folder lokal server tanpa unggah berkas, formulir konfigurasi run dari `options`, daftar run dengan polling 3 detik) dan `/benchmark/:id` (read-only: ringkasan metrik berhimpunan evaluasi bersama tanpa pemenang, hasil per record tersamar `[DISAMARKAN]`, log pemanggilan model, unduhan manifest run dan ekspor JSON). Operator desa dan pimpinan melihat "Akses ditolak" pada kedua rute dan tidak memiliki tautan Benchmark di navigasi.
+- Fixture manifest sintetis di `Apps/data/synthetic/` (keluaran `tests/fixtures/manifest_builder.py`, identik per bita): `manifest_pengembangan_sintetis.json`, `manifest_pengembangan_tanpa_label.json`, `manifest_pengembangan_kecil.json`, `manifest_berisi_id_uji.json`, `manifest_split_uji.json`, `manifest_id_ganda.json`, `daftar_id_uji_sintetis.json`, dan `glosarium_uji_perangkat_lunak.json` (mode `development` saja). Berkas di `Apps/data/benchmark-local/` tidak pernah disentuh atau dibuka agen dan diabaikan Git.
+
+### Perintah yang sudah dijalankan (PowerShell, 10 Desember 2026)
+
+```powershell
+# Dari G:\TASI-2627-106\Apps\backend (quickstart 003 §2 & §6 sample, T127)
+uv run alembic upgrade head                                                                               # sampai 0008_trigger_fitur_003
+uv run python -m app.seed --reset                                                                         # 3 desa, 4 akun, 8 usaha + kamus KBLI + indeks
+uv run python -m app.services.standardization.kbli_ingest --file ..\data\reference\Kamus_KBLI_2025.xlsx   # diulang -> "sudah dimuat"
+uv run python -m app.services.standardization.build_indexes                                               # idempoten, dipakai ulang
+uv run python -m tests.fixtures.manifest_builder --out ..\data\synthetic                                  # 8 berkas, identik per bita
+uv run python -m app.services.standardization.kbli_pdf_check sample --seed 20261209 --out ..\data\reference-local\lembar_periksa_kbli.json   # 30 entri (sample saja)
+
+# Uji backend (T126)
+uv run ruff check .
+uv run pytest tests/unit
+uv run pytest tests/integration
+
+# Dari G:\TASI-2627-106\Apps\frontend (huruf drive BESAR, KT-40/KT-84; hentikan server lama di port 8000/5173 dulu)
+npm.cmd run typecheck
+npm.cmd run test
+npm.cmd run build
+npm.cmd run test:e2e                                       # demo-t0-t2, impor-t3, kbli-t4, benchmark-t4 (desktop & 390 px)
+```
+
+### Hasil uji aplikasi (10 Desember 2026, data sintetis + kamus resmi)
+
+- `uv run ruff check .`: hanya 1 `I001` pra-ada di `tests/unit/test_row_evaluation.py` (berkas tidak disentuh).
+- `uv run pytest tests/unit`: **637/637 lulus** (termasuk `test_openapi_contract.py` 12/12).
+- `uv run pytest tests/integration` (Laragon PostgreSQL `17.12`, `umkm_test`): **560 lulus, 20 skip** (`test_vector_parity.py` skip karena ekstensi `vector` tidak tersedia di Laragon). Mencakup `test_benchmark_log_privacy.py` (1/1), seluruh uji fitur 001–002 (termasuk akses lintas desa `test_access_village.py` 36/36, `test_import_access.py` 31/31), serta akses KBLI/benchmark 003 (`test_kbli_access.py` 9/9 — operator desa A vs desa B vs tanpa desa identik tanpa data usaha; `test_benchmark_access.py` 6/6 — 401/403/404).
+- Dari `G:\TASI-2627-106\Apps\frontend`: `npm.cmd run typecheck` dan `npm.cmd run build` (150 modul) lulus; `npm.cmd run test` (Vitest): **126/126 lulus** (13 berkas); `npm.cmd run test:e2e`: **12/12 lulus** (`benchmark-t4`, `demo-t0-t2`, `impor-t3`, `kbli-t4` pada desktop dan `390 px`, 3 menit 49 detik). Setelah E2E, `uv run python -m app.seed --reset` dijalankan ulang.
+- Perintah `quickstart.md` §2 dan §6 (`sample`): semua berhasil (`kbli_pdf_check sample` menghasilkan `Apps/data/reference-local/lembar_periksa_kbli.json` berisi 30 entri terstrata, diabaikan Git).
+
+Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi penelitian RQ1–RQ3. Semua run benchmark memakai **adapter simulasi** dan **manifest sintetis**, dan **tidak menghasilkan angka penelitian atau model pemenang**.
+
+### Belum diuji dan ketergantungan terbuka tahap T4
+
+- **Gladi manual peramban** skenario 1–19 `quickstart.md` §4 (T128): **BELUM DIUJI**.
+- ⏳ **Uji kesetaraan `pgvector` pada Docker Compose** (`test_vector_parity.py`): **BELUM DIUJI** (20 kueri di-skip pada Laragon; perlu `docker compose up -d db` dengan `pgvector/pgvector:0.8.1-pg17`).
+- ⏳ **Pencocokan 30 entri kamus terhadap PDF BPS oleh pemeriksa manusia** (`kbli_pdf_check record`): **BELUM DILAKUKAN**; status kamus tetap `BELUM_DICOCOKKAN`.
+- ⏳ **Model embedding multibahasa dan model LLM (open-weight lokal / proprietary)**, kredensial, GPU/API, dan tarif bertanggal (`Apps/experiments/configs/tarif-model.json` masih kosong).
+- ⏳ **Gold standard 100 record pengembangan + daftar 400 ID uji resmi** (split belum dikunci tim) dan peta singkatan `teks-v1` (masih kosong).
+- ⏳ **Pedoman KBLI dari DKUKMPP** (glosarium P2a, aturan pengodean KBLI, padanan klaster — ketiga aturan dinas berstatus `MENUNGGU_DOKUMEN_DINAS`).
+- ⏳ **Referensi wilayah resmi Kemendagri** (wilayah masih contoh `99.99…`; di luar lingkup fitur 003).
+- Tetap berlaku dari T3: **data asli dinas tidak boleh diimpor** sebelum pemusnahan snapshot FR-033 dibangun dan diuji (KT-81).

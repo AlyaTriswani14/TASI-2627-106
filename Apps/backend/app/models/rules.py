@@ -1,4 +1,8 @@
-"""rule_versions: aturan deterministik berversi (data-model 002 §1; FR-020, FR-026, R13)."""
+"""rule_versions: aturan deterministik berversi (data-model 002 §1; FR-020, FR-026, R13).
+
+Fitur 003 (data-model 003 §5, R18, KT-143): tiga jenis aturan dinas. Migrasi 0007 menyisipkan satu
+versi aktif kosong `menunggu-dokumen-dinas` per jenis; isinya menunggu pedoman KBLI DKUKMPP.
+"""
 
 import uuid
 from datetime import datetime
@@ -9,14 +13,21 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models import Base
 
-RULE_KINDS = ("SKALA_USAHA", "NORMALISASI_MODAL")
+RULE_KINDS = (
+    "SKALA_USAHA",
+    "NORMALISASI_MODAL",
+    "ATURAN_PENGODEAN_KBLI",
+    "GLOSARIUM_P2A",
+    "PADANAN_KLASTER",
+)
+_KIND_IN = ", ".join(f"'{kind}'" for kind in RULE_KINDS)
 
 
 class RuleVersion(Base):
     __tablename__ = "rule_versions"
     __table_args__ = (
         UniqueConstraint("kind", "version_label"),
-        CheckConstraint("kind IN ('SKALA_USAHA', 'NORMALISASI_MODAL')", name="kind_known"),
+        CheckConstraint(f"kind IN ({_KIND_IN})", name="kind_known"),
         CheckConstraint("content_sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         # Satu versi aktif per jenis.
         Index("uq_rule_versions_active_kind", "kind", unique=True,

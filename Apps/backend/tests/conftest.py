@@ -27,6 +27,18 @@ from app.models.users import User
 from app.models.wilayah import District, ReferenceVersion, Village
 from app.settings import get_settings
 
+# Pekerja latar dimatikan selama uji normal (T110) lewat singleton `get_settings()` tanpa mengubah
+# `os.environ`, agar uji nilai bawaan `Settings()` di `test_settings_mode.py` tetap utuh.
+get_settings().BENCHMARK_WORKER_ENABLED = False
+
+
+@pytest.fixture(autouse=True)
+def _disable_benchmark_worker_by_default() -> Iterator[None]:
+    get_settings().BENCHMARK_WORKER_ENABLED = False
+    yield
+    get_settings.cache_clear()
+    get_settings().BENCHMARK_WORKER_ENABLED = False
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_PASSWORD = "kata-sandi-uji-sintetis"
 

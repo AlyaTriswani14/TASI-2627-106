@@ -1,4 +1,4 @@
-"""Model SQLAlchemy fitur 001 dan 002 (specs/00x-*/data-model.md)."""
+"""Model SQLAlchemy fitur 001–003 (specs/00x-*/data-model.md)."""
 
 from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
@@ -19,12 +19,15 @@ class Base(DeclarativeBase):
 # Impor semua modul agar metadata lengkap untuk Alembic.
 from app.models import (  # noqa: E402, F401
     audit,
+    benchmark,
     businesses,
     drafts,
     duplicates,
     idempotency,
     identity,
     imports,
+    kbli,
+    retrieval,
     revisions,
     rules,
     users,
