@@ -239,25 +239,51 @@ export function Layout() {
                 ) : null}
               </nav>
               {previewItems.length > 0 ? (
-                <nav
-                  className="app-nav-preview flex flex-wrap gap-1.5 border-t border-line-soft px-3 py-2 lg:flex-col lg:gap-1 lg:px-4 lg:pt-3 lg:pb-4"
-                  aria-label="Pratinjau tahap berikutnya"
-                >
-                  <span className="w-full px-1 text-[11px] font-semibold tracking-wider text-subtle uppercase lg:px-3 lg:pb-1">
-                    Pratinjau UI (Belum Backend)
-                  </span>
-                  {previewItems.map((item) => (
-                    <NavLink key={item.to} to={item.to} className={`${NAV_LINK_CLASS} justify-between`}>
-                      <span className="flex items-center gap-2.5">
-                        {IconForRoute(item.to, "h-5 w-5 shrink-0")}
-                        <span>{item.label}</span>
+                <>
+                  <details className="border-t border-line-soft px-3 py-1.5 lg:hidden">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold tracking-wider text-subtle uppercase">
+                      <span>Pratinjau UI (T5–T6) · {previewItems.length} layar</span>
+                      <span aria-hidden="true" className="text-[11px] font-medium normal-case text-brand">
+                        Buka/Tutup ▾
                       </span>
-                      <span className="rounded-full border border-gold/40 bg-gold-subtle px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
-                        {item.stage}
-                      </span>
-                    </NavLink>
-                  ))}
-                </nav>
+                    </summary>
+                    <nav
+                      className="app-nav-preview flex flex-wrap gap-1.5 pt-1 pb-2"
+                      aria-label="Pratinjau tahap berikutnya (ponsel)"
+                    >
+                      {previewItems.map((item) => (
+                        <NavLink key={item.to} to={item.to} className={`${NAV_LINK_CLASS} justify-between`}>
+                          <span className="flex items-center gap-2">
+                            {IconForRoute(item.to, "h-5 w-5 shrink-0")}
+                            <span>{item.label}</span>
+                          </span>
+                          <span className="rounded-full border border-gold/40 bg-gold-subtle px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
+                            {item.stage}
+                          </span>
+                        </NavLink>
+                      ))}
+                    </nav>
+                  </details>
+                  <nav
+                    className="app-nav-preview hidden flex-col gap-1 border-t border-line-soft px-4 pt-3 pb-4 lg:flex"
+                    aria-label="Pratinjau tahap berikutnya"
+                  >
+                    <span className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-subtle uppercase">
+                      Pratinjau UI (Belum Backend)
+                    </span>
+                    {previewItems.map((item) => (
+                      <NavLink key={item.to} to={item.to} className={`${NAV_LINK_CLASS} justify-between`}>
+                        <span className="flex items-center gap-2.5">
+                          {IconForRoute(item.to, "h-5 w-5 shrink-0")}
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="rounded-full border border-gold/40 bg-gold-subtle px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
+                          {item.stage}
+                        </span>
+                      </NavLink>
+                    ))}
+                  </nav>
+                </>
               ) : null}
             </div>
             <SidebarFooter role={user.role} />

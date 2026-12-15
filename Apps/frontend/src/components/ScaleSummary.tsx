@@ -1,6 +1,4 @@
-// Skala usaha per kriteria (FR-025, FR-028; US5-5, US5-7). Dua baris terpisah, alasan bila belum
-// dapat ditentukan, versi aturan, label contoh, dan catatan tanah/bangunan. Tidak ada skala tunggal.
-// Mode ringkas dipakai pada daftar usaha.
+// Skala usaha per kriteria (FR-025, FR-028; US5-5, US5-7). Memakai @container agar responsif terhadap lebar kartu induknya (KT-191).
 import { scaleCompactText, scaleRuleText, scaleSummaryLines, type ScaleResult } from "./scaleFormat";
 
 interface Props {
@@ -17,13 +15,13 @@ export function ScaleSummary({ scale, compact = false, stacked = false }: Props)
     return <p className="m-0 px-3.5 py-2.5 text-muted">Skala belum dihitung untuk usaha ini.</p>;
   }
   return (
-    <div className="scale-summary">
+    <div className="scale-summary @container">
       <dl className="m-0 bg-surface">
         {scaleSummaryLines(scale).map((line) => (
           <div
             key={line.label}
             className={`grid grid-cols-1 gap-0.5 border-b border-line-soft px-3.5 py-2 last:border-b-0 ${
-              stacked ? "" : "md:grid-cols-[14rem_1fr]"
+              stacked ? "" : "@md:grid-cols-[14rem_1fr]"
             }`}
           >
             <dt className="text-sm text-muted">{line.label}</dt>

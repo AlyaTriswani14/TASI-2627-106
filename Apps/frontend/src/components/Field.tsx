@@ -12,7 +12,7 @@ interface FieldProps {
 
 export function Field({ id, label, error, hint, required, children }: FieldProps) {
   return (
-    <div className={`field flex flex-col gap-1 mb-4${error ? " field-invalid" : ""}`}>
+    <div className={`field flex flex-col gap-1.5 mb-4 scroll-mt-20${error ? " field-invalid" : ""}`}>
       <label className="font-semibold" htmlFor={id}>
         {label}
         {required ? <span className="font-normal text-muted"> (wajib)</span> : null}

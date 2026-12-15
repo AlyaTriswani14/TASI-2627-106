@@ -209,7 +209,7 @@ export function BusinessDetailPage() {
         <dl className="summary-facts m-0 grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2 [&_dt]:text-[0.8125rem] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:font-semibold">
           <div>
             <dt>Revisi</dt>
-            <dd>{b.revision}</dd>
+            <dd className="font-mono tabular-nums">{b.revision}</dd>
           </div>
           <div>
             <dt>Asal data</dt>
@@ -283,9 +283,15 @@ export function BusinessDetailPage() {
         <h2>Identitas pengusaha</h2>
         <dl className="m-0 bg-surface">
           <Row label="Nama pengusaha">{b.owner_name}</Row>
-          <Row label="NIK">{b.nik}</Row>
-          <Row label="Telepon">{b.phone}</Row>
-          <Row label="Alamat">{b.address}</Row>
+          <Row label="NIK">
+            {b.nik ? <span className="font-mono tabular-nums">{b.nik}</span> : null}
+          </Row>
+          <Row label="Telepon">
+            {b.phone ? <span className="font-mono tabular-nums">{b.phone}</span> : null}
+          </Row>
+          <Row label="Alamat">
+            {b.address ? <span className="block max-w-prose text-pretty">{b.address}</span> : null}
+          </Row>
         </dl>
       </section>
 
@@ -294,7 +300,11 @@ export function BusinessDetailPage() {
         <dl className="m-0 bg-surface">
           <Row label="Nama usaha">{b.business_name}</Row>
           <Row label="Jenis usaha (teks asli)">{b.business_type_raw}</Row>
-          <Row label="Deskripsi produk utama">{b.main_product_description}</Row>
+          <Row label="Deskripsi produk utama">
+            {b.main_product_description ? (
+              <span className="block max-w-prose text-pretty">{b.main_product_description}</span>
+            ) : null}
+          </Row>
           <Row label="Lama usaha">{b.years_operating === null ? null : `${b.years_operating} tahun`}</Row>
         </dl>
       </section>
@@ -302,7 +312,9 @@ export function BusinessDetailPage() {
       <section className="card detail-section">
         <h2>Ekonomi</h2>
         <dl className="m-0 bg-surface">
-          <Row label="Modal (bukan omzet)">{formatRupiah(b.capital_idr)}</Row>
+          <Row label="Modal (bukan omzet)">
+            <span className="font-mono tabular-nums">{formatRupiah(b.capital_idr)}</span>
+          </Row>
           {b.capital_origin ? (
             <Row label="Asal modal">{CAPITAL_ORIGIN_LABELS[b.capital_origin] ?? b.capital_origin}</Row>
           ) : null}
@@ -320,7 +332,9 @@ export function BusinessDetailPage() {
         <h2>Legalitas</h2>
         <dl className="m-0 bg-surface">
           <Row label="Memiliki NIB">{formatYesNo(b.has_nib)}</Row>
-          <Row label="Nomor NIB">{b.nib}</Row>
+          <Row label="Nomor NIB">
+            {b.nib ? <span className="font-mono tabular-nums">{b.nib}</span> : null}
+          </Row>
           <Row label="Memiliki PIRT">{formatYesNo(b.has_pirt)}</Row>
           <Row label="Memiliki sertifikat halal">{formatYesNo(b.has_halal)}</Row>
         </dl>

@@ -391,17 +391,41 @@ function BusinessForm({
     </Field>
   );
   // Nomor ditulis sebagai teks (inputMode angka) agar nol awal tidak hilang (FR-017).
-  const numeric = (field: "nik" | "nib" | "phone" | "capital_idr" | "years_operating", label: string, hint?: string) => (
+  const numeric = (
+    field: "nik" | "nib" | "phone" | "capital_idr" | "years_operating",
+    label: string,
+    hint?: string,
+    prefix?: string,
+  ) => (
     <Field id={field} label={label} required={required.has(field)} error={errors[field]} hint={hint}>
-      <input
-        id={field}
-        type="text"
-        inputMode={field === "phone" ? "tel" : "numeric"}
-        autoComplete="off"
-        value={values[field]}
-        onChange={(e) => update(field, e.target.value)}
-        {...invalid(field)}
-      />
+      {prefix ? (
+        <div className="input-group">
+          <span className="pl-3 text-sm font-semibold text-muted select-none" aria-hidden="true">
+            {prefix}
+          </span>
+          <input
+            id={field}
+            type="text"
+            inputMode={field === "phone" ? "tel" : "numeric"}
+            autoComplete="off"
+            className="font-mono tabular-nums"
+            value={values[field]}
+            onChange={(e) => update(field, e.target.value)}
+            {...invalid(field)}
+          />
+        </div>
+      ) : (
+        <input
+          id={field}
+          type="text"
+          inputMode={field === "phone" ? "tel" : "numeric"}
+          autoComplete="off"
+          className="font-mono tabular-nums"
+          value={values[field]}
+          onChange={(e) => update(field, e.target.value)}
+          {...invalid(field)}
+        />
+      )}
     </Field>
   );
   const yesNo = (field: "has_nib" | "has_pirt" | "has_halal", label: string) => (
@@ -422,18 +446,21 @@ function BusinessForm({
     <fieldset
       id={field}
       tabIndex={-1}
-      className={errors[field] ? "field field-invalid" : "field"}
+      className={errors[field] ? "field field-invalid scroll-mt-20" : "field scroll-mt-20"}
       {...invalid(field)}
     >
       <legend>
         {label}
         <span className="field-required"> (boleh lebih dari satu{required.has(field) ? ", wajib" : ""})</span>
       </legend>
-      <div className="grid gap-0.5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((o) => (
-          <label key={o.code} className="checkbox">
+          <label
+            key={o.code}
+            className="checkbox cursor-pointer rounded-[var(--radius-control)] border border-line-soft bg-canvas px-3 py-2 text-sm transition-colors duration-150 hover:border-line hover:bg-surface-low has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:font-semibold has-[:checked]:text-primary"
+          >
             <input type="checkbox" checked={values[field].includes(o.code)} onChange={() => toggle(field, o.code)} />
-            {o.label}
+            <span>{o.label}</span>
           </label>
         ))}
       </div>
@@ -504,7 +531,7 @@ function BusinessForm({
         <div className="min-w-0 lg:col-span-7">
           {group(
             "Wilayah",
-            <>
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <Field id="district" label="Kecamatan" required hint="Terkunci pada penugasan Anda.">
                 <input id="district" type="text" value={districtLabel} readOnly disabled />
               </Field>
@@ -519,15 +546,17 @@ function BusinessForm({
                   aria-describedby={errors.village_code || errors.district_code ? "village_code-error" : undefined}
                 />
               </Field>
-            </>,
+            </div>,
           )}
 
           {group(
             "Identitas pengusaha",
             <>
               {text("owner_name", "Nama pengusaha")}
-              {numeric("nik", "NIK", "16 digit angka.")}
-              {numeric("phone", "Nomor telepon", "Angka, boleh diawali +.")}
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                {numeric("nik", "NIK", "16 digit angka.")}
+                {numeric("phone", "Nomor telepon", "Angka, boleh diawali +.")}
+              </div>
               {text("address", "Alamat", true)}
             </>,
           )}
@@ -535,7 +564,10 @@ function BusinessForm({
           {group(
             "Usaha",
             <>
-              {text("business_name", "Nama usaha")}
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                {text("business_name", "Nama usaha")}
+                {numeric("years_operating", "Lama usaha (tahun)", "Bilangan bulat, mis. 3.")}
+              </div>
               {text(
                 "business_type_raw",
                 "Jenis usaha",
@@ -544,14 +576,13 @@ function BusinessForm({
                 "Mis. Warung sembako, tenun ulos, bengkel motor, penjahit",
               )}
               {text("main_product_description", "Deskripsi produk utama", true)}
-              {numeric("years_operating", "Lama usaha (tahun)", "Bilangan bulat, mis. 3.")}
             </>,
           )}
 
           {group(
             "Ekonomi",
-            <>
-              {numeric("capital_idr", "Modal (rupiah penuh, bukan omzet)", "Angka tanpa titik, mis. 2500000. Boleh 0.")}
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+              {numeric("capital_idr", "Modal (rupiah penuh, bukan omzet)", "Angka tanpa titik, mis. 2500000. Boleh 0.", "Rp")}
               <Field
                 id="annual_sales_band"
                 label="Kisaran penjualan tahunan"
@@ -572,17 +603,17 @@ function BusinessForm({
                   ))}
                 </select>
               </Field>
-            </>,
+            </div>,
           )}
 
           {group(
             "Legalitas",
-            <>
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {yesNo("has_nib", "Memiliki NIB")}
               {numeric("nib", "Nomor NIB", "13 digit angka; boleh dikosongkan.")}
               {yesNo("has_pirt", "Memiliki PIRT")}
               {yesNo("has_halal", "Memiliki sertifikat halal")}
-            </>,
+            </div>,
           )}
 
           {group(
@@ -655,7 +686,7 @@ function BusinessForm({
               Dihitung oleh server menurut aturan PP 7/2021 (belum disimpan).
             </p>
             <div className="rounded-[var(--radius-control)] border border-line-soft bg-surface-low p-3">
-              {scalePreview.status === "ready" ? <ScaleSummary scale={scalePreview.scale} stacked /> : null}
+              {scalePreview.status === "ready" ? <ScaleSummary scale={scalePreview.scale} /> : null}
               {scalePreview.status === "loading" || scalePreview.status === "idle" ? (
                 <p className="muted m-0 text-sm">Menghitung pratinjau skala…</p>
               ) : null}
@@ -674,18 +705,20 @@ function BusinessForm({
               </h2>
               <SimulasiLabel />
             </div>
-            <div className="grid gap-2 rounded-[var(--radius-control)] border border-line-soft bg-canvas p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">Kode KBLI Disarankan</span>
-                <span className="font-mono font-semibold text-subtle">—</span>
+            <div className="flex items-start gap-3 rounded-[var(--radius-control)] border border-line-soft bg-canvas p-3">
+              <div className="flex shrink-0 flex-col items-center justify-center rounded-[var(--radius-control)] bg-primary px-3 py-1.5 text-white">
+                <span className="text-[10px] font-semibold tracking-wider opacity-85 uppercase">Kode</span>
+                <span className="font-mono text-code-lg font-semibold tabular-nums">—</span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">Skor Konsistensi (5 sampel)</span>
-                <span className="font-mono font-semibold text-subtle">— / 5</span>
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted">Skor Konsistensi</span>
+                  <span className="font-mono font-semibold text-subtle tabular-nums">— / 5</span>
+                </div>
+                <p className="mt-1.5 mb-0 leading-relaxed text-muted">
+                  Standardisasi otomatis (<code className="font-mono">/api/businesses/&#123;id&#125;/standardizations</code>) diterapkan pada Tahap T5. Anda tetap dapat menyimpan data usaha sekarang.
+                </p>
               </div>
-              <p className="m-0 border-t border-line-soft pt-2 leading-relaxed text-muted">
-                Backend standardisasi otomatis (<code className="font-mono">/api/businesses/&#123;id&#125;/standardizations</code>) diterapkan pada Tahap T5. Anda tetap dapat menyimpan data usaha sekarang dan melihat rujukan KBLI resmi.
-              </p>
             </div>
             <div className="flex flex-col gap-2">
               <button type="button" className="w-full gap-2 text-sm" disabled>

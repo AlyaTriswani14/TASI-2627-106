@@ -38,6 +38,16 @@
   --font-headline: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-headline-lg: 1.75rem;
+  --text-headline-lg--line-height: 2.25rem;
+  --text-headline-lg--letter-spacing: -0.025em;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--letter-spacing: -0.0125em;
+  --text-code-lg: 1.25rem;
+  --text-code-lg--line-height: 1.75rem;
+  --text-code-lg--letter-spacing: 0.03em;
+  --ease-civic: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
@@ -258,7 +268,7 @@
   }
 
   .field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
-    @apply w-full max-w-full px-3 py-2 min-h-11 text-[0.9375rem] border border-line-input rounded-[var(--radius-control)] bg-surface text-ink placeholder:text-subtle transition-colors duration-150;
+    @apply w-full max-w-full px-3 py-2 min-h-11 scroll-mt-20 text-[0.9375rem] border border-line-input rounded-[var(--radius-control)] bg-surface text-ink placeholder:text-subtle transition-colors duration-150;
     font-family: inherit;
   }
 
@@ -273,6 +283,23 @@
 
   .field-invalid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
     @apply border-2 border-[#dc2626];
+  }
+
+  .input-group {
+    @apply relative flex items-center rounded-[var(--radius-control)] border border-line-input bg-surface transition-colors duration-150 focus-within:border-brand focus-within:ring-2 focus-within:ring-primary-container;
+  }
+
+  .field-invalid .input-group {
+    @apply border-2 border-[#dc2626];
+  }
+
+  .field .input-group input {
+    @apply border-0 bg-transparent shadow-none ring-0 outline-none;
+  }
+
+  .field .input-group input:focus,
+  .field-invalid .input-group input {
+    @apply border-0 ring-0 outline-none;
   }
 
   .field-required {

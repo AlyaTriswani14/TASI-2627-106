@@ -55,6 +55,12 @@ export function KbliDetailPage() {
       <PageHeader
         title={`${entry.code} — ${entry.title}`}
         back={BACK}
+        leading={
+          <div className="flex flex-col items-center justify-center rounded-[var(--radius-control)] bg-primary px-3.5 py-2 text-center text-white">
+            <span className="text-[10px] font-semibold tracking-wider opacity-85 uppercase">Kode</span>
+            <span className="font-mono text-code-lg font-semibold tabular-nums">{entry.code}</span>
+          </div>
+        }
         description={
           <span className="inline-block rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
             {levelLabel(entry.level)}
@@ -64,7 +70,7 @@ export function KbliDetailPage() {
 
       <section className="card detail-section" aria-labelledby="kbli-description-title">
         <h2 id="kbli-description-title">Uraian</h2>
-        <p className="m-0 whitespace-pre-line px-3.5 py-3 leading-[1.55] [overflow-wrap:anywhere]">
+        <p className="m-0 max-w-prose whitespace-pre-line px-4 py-3.5 leading-relaxed text-pretty [overflow-wrap:anywhere]">
           {entry.description || "Tidak ada uraian pada kamus."}
         </p>
       </section>

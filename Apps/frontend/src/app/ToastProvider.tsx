@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`toast toast-${toast.kind} pointer-events-auto flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-l-[5px] px-3.5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.14)]`}
+              className={`toast toast-${toast.kind} pointer-events-auto flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-l-[5px] px-3.5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.14)] transition duration-200 ease-civic starting:opacity-0 starting:-translate-y-2`}
               role={toast.kind === "error" ? "alert" : "status"}
             >
               <div className="min-w-0 text-[0.9375rem] leading-[1.4]">

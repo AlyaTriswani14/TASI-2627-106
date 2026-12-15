@@ -96,7 +96,7 @@ export function ModalDialog({
   }, []);
 
   const dialogClasses = [
-    "card max-h-[90vh] w-full overflow-y-auto bg-surface border border-line rounded-[var(--radius-card)] text-left shadow-xl",
+    "card max-h-[90vh] w-full overflow-y-auto bg-surface border border-line rounded-[var(--radius-card)] text-left shadow-xl transition duration-200 ease-civic starting:opacity-0 starting:scale-95",
     maxWidthClass,
     padding === "normal" ? "p-5" : "",
     className,
@@ -106,7 +106,7 @@ export function ModalDialog({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} grid place-items-center bg-slate-900/55 p-4`}
+      className={`fixed inset-0 ${zIndexClass} grid place-items-center bg-slate-900/55 p-4 transition-opacity duration-150 starting:opacity-0`}
       onMouseDown={(event) => {
         if (
           event.target === event.currentTarget &&
