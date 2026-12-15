@@ -2,6 +2,7 @@
 // Filter kecamatan, desa, status penandaan, dan sumber. Tidak ada tombol gabung atau hapus usaha.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { Card } from "../../components/Card";
 import { PageHeader } from "../../components/PageHeader";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -73,12 +74,12 @@ export function DuplicatePairsPage() {
   const totalPages = load.status === "ready" ? Math.max(1, Math.ceil(load.data.total / PAGE_SIZE)) : 1;
 
   return (
-    <section className="page">
+    <section className="mx-auto max-w-[1120px]">
       <PageHeader
         title="Pasangan duplikat"
         description="Pasangan usaha yang mungkin sama. Penandaan staf hanya mencatat penilaian; usaha tidak digabung atau dihapus."
       />
-      <div className="toolbar card">
+      <Card padding="compact" className="toolbar mb-4 grid grid-cols-1 gap-3 md:grid-cols-4 md:items-end">
         <label className="toolbar-item">
           <span>Kecamatan</span>
           <select
@@ -149,7 +150,7 @@ export function DuplicatePairsPage() {
             ))}
           </select>
         </label>
-      </div>
+      </Card>
 
       {load.status === "loading" ? <StateView state="loading" message="Memuat antrean duplikat…" /> : null}
       {load.status === "error" ? <StateView state="error" message={load.message} onRetry={fetchList} /> : null}

@@ -3,6 +3,7 @@
 // Fase 5 (T073): kandidat duplikat ditampilkan beserta alasannya; staf memilih "impor sebagai usaha
 // terpisah" (alasan wajib) atau "kecualikan". Tidak ada penggabungan usaha.
 import { useEffect, useRef, useState } from "react";
+import { ModalDialog } from "../../components/ModalDialog";
 import { ApiError, apiRequest } from "../../lib/api";
 import { CONTINUE_REASON_LABELS, CONTINUE_REASONS, duplicateMatchText } from "../duplicates/duplicateFormat";
 import { attributeLabel, formatCell, sourceValue } from "./importFormat";
@@ -37,8 +38,6 @@ export function RowCorrectionDialog({ batchId, row, mapping, onApplied, onClose,
   const hasRegionProblem = row.findings.some((f) => f.field === "village");
   const hasCapital = Boolean(mapping.capital);
   const excluded = row.status === "DIKECUALIKAN";
-
-  useEffect(() => headingRef.current?.focus(), []);
 
   useEffect(() => {
     apiRequest<{ items: RegionItem[] }>("/api/reference/districts")
@@ -75,11 +74,17 @@ export function RowCorrectionDialog({ batchId, row, mapping, onApplied, onClose,
   const capitalNumber = /^\d+$/.test(capital) ? Number(capital) : null;
 
   return (
-    <div className="dialog-backdrop">
-      <section className="card panel import-dialog" role="dialog" aria-modal="true" aria-labelledby="judul-koreksi">
-        <h2 id="judul-koreksi" ref={headingRef} tabIndex={-1}>
-          Koreksi baris {row.row_number}
-        </h2>
+    <ModalDialog
+      labelledBy="judul-koreksi"
+      onClose={onClose}
+      closeDisabled={busy}
+      initialFocusRef={headingRef}
+      maxWidthClass="max-w-[36rem]"
+      className="border-l-[5px] border-l-brand"
+    >
+      <h2 id="judul-koreksi" ref={headingRef} tabIndex={-1} className="mt-0 focus-visible:outline-offset-4">
+        Koreksi baris {row.row_number}
+      </h2>
         <ul className="finding-list">
           {row.findings.map((f) => (
             <li key={`${f.field}-${f.code}`} className={`finding finding-${f.severity.toLowerCase()}`}>
@@ -190,7 +195,7 @@ export function RowCorrectionDialog({ batchId, row, mapping, onApplied, onClose,
           </fieldset>
         ) : null}
 
-        <div className="form-actions">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
           {excluded ? (
             <button type="button" className="button-secondary" disabled={busy} onClick={() => send({ action: "BATAL_KECUALIKAN" })}>
               Batalkan pengecualian
@@ -209,7 +214,6 @@ export function RowCorrectionDialog({ batchId, row, mapping, onApplied, onClose,
             {error}
           </p>
         ) : null}
-      </section>
-    </div>
+    </ModalDialog>
   );
 }

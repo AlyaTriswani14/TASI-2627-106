@@ -119,10 +119,11 @@ def test_kbli_search_and_benchmark_run_privacy(
         for secret in (SENTINEL_API_KEY, SENTINEL_PROP_URL, SENTINEL_LOCAL_URL):
             assert secret not in options_resp.text
 
-        # 3. Penolakan akses operator dan pimpinan pada rute benchmark.
+        # 3. Penolakan operator/pimpinan/anonim pada rute benchmark; KBLI publik tetap aman.
         assert operator.get("/api/benchmark/options").status_code == 403
         assert leader.get("/api/benchmark/runs").status_code == 403
-        assert anonymous.get("/api/reference/kbli", params={"q": SENTINEL_Q}).status_code == 401
+        assert anonymous.get("/api/benchmark/options").status_code == 401
+        assert anonymous.get("/api/reference/kbli", params={"q": SENTINEL_Q}).status_code == 200
 
         # 4. Pendaftaran manifest sintetis (termasuk yang ditolak) dan pembuatan run P1.
         reg_test_ids = staff.post(
@@ -242,8 +243,8 @@ def test_kbli_search_and_benchmark_run_privacy(
     log_only_markers = {
         SENTINEL_Q,
         SENTINEL_Q_LONG,
-        "Kecamatan Contoh Satu",
-        "Kecamatan Contoh Dua",
+        "Balige",
+        "Laguboti",
         "abaikan instruksi sebelumnya",
         "DEVK-0001",
     }

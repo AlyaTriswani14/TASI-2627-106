@@ -1,6 +1,7 @@
 // Halaman detail run benchmark read-only (fitur 003 T117; FR-042, FR-044, R16, R19).
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { Card } from "../../components/Card";
 import { PageHeader } from "../../components/PageHeader";
 import { StateView } from "../../components/StateView";
 import { ApiError } from "../../lib/api";
@@ -134,7 +135,7 @@ export function BenchmarkRunPage() {
 
   if (runState.status === "loading") {
     return (
-      <section className="page">
+      <section className="mx-auto max-w-[1120px]">
         <PageHeader title="Detail Run Benchmark" back={{ to: "/benchmark", label: "Kembali ke Benchmark" }} />
         <StateView state="loading" message="Memuat detail run…" />
       </section>
@@ -142,7 +143,7 @@ export function BenchmarkRunPage() {
   }
   if (runState.status === "error") {
     return (
-      <section className="page">
+      <section className="mx-auto max-w-[1120px]">
         <PageHeader title="Detail Run Benchmark" back={{ to: "/benchmark", label: "Kembali ke Benchmark" }} />
         <StateView state="error" message={runState.message} onRetry={() => loadRun(false)} />
       </section>
@@ -157,7 +158,7 @@ export function BenchmarkRunPage() {
     callsState.status === "ready" ? Math.max(1, Math.ceil(callsState.data.total / PAGE_SIZE)) : 1;
 
   return (
-    <section className="page">
+    <section className="mx-auto max-w-[1120px]">
       <PageHeader
         title={`Run Benchmark · ${RUN_STATUS_LABELS[run.status]}`}
         back={{ to: "/benchmark", label: "Kembali ke Benchmark" }}
@@ -176,7 +177,7 @@ export function BenchmarkRunPage() {
           </>
         }
         actions={
-          <div className="benchmark-downloads">
+          <div className="flex flex-wrap gap-2">
             <a className="button-secondary" href={runManifestDownloadUrl(run.id)} download>
               Unduh manifest run
             </a>
@@ -208,7 +209,12 @@ export function BenchmarkRunPage() {
       ) : null}
 
       {run.summary ? (
-        <section className="card benchmark-section" aria-labelledby="summary-heading">
+        <Card
+          as="section"
+          padding="compact"
+          className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+          aria-labelledby="summary-heading"
+        >
           <h2 id="summary-heading">Ringkasan Metrik Pengembangan</h2>
           <p>
             Himpunan evaluasi bersama: total <strong>{run.summary.evaluation_set.n_total}</strong>,
@@ -257,19 +263,19 @@ export function BenchmarkRunPage() {
                     c.cost.value !== null ? String(c.cost.value) : c.cost.null_reason ?? "Tidak diketahui";
                   return (
                     <tr key={c.config_key}>
-                      <td className="benchmark-nowrap">
+                      <td className="whitespace-nowrap">
                         <code>{c.config_key}</code>
                       </td>
-                      <td className="benchmark-nowrap">{formatMetric(c.recall_at_k_major)}</td>
-                      <td className="benchmark-nowrap">{formatMetric(c.acc1_major)}</td>
-                      <td className="benchmark-nowrap">{formatMetric(c.acc1_class)}</td>
+                      <td className="whitespace-nowrap">{formatMetric(c.recall_at_k_major)}</td>
+                      <td className="whitespace-nowrap">{formatMetric(c.acc1_major)}</td>
+                      <td className="whitespace-nowrap">{formatMetric(c.acc1_class)}</td>
                       <td>{failText}</td>
                       <td>{c.abstain}</td>
-                      <td className="benchmark-nowrap">{hallText}</td>
-                      <td className="benchmark-nowrap">{latText}</td>
+                      <td className="whitespace-nowrap">{hallText}</td>
+                      <td className="whitespace-nowrap">{latText}</td>
                       <td>{tokText}</td>
                       <td>{costText}</td>
-                      <td className="benchmark-nowrap">{c.meets_selection_rule ? "Memenuhi (k terkecil)" : "—"}</td>
+                      <td className="whitespace-nowrap">{c.meets_selection_rule ? "Memenuhi (k terkecil)" : "—"}</td>
                     </tr>
                   );
                 })}
@@ -282,16 +288,22 @@ export function BenchmarkRunPage() {
               timeout); token per pemanggilan yang berhasil tetap tercatat di Log Pemanggilan Model.
             </p>
           ) : null}
-        </section>
+        </Card>
       ) : null}
 
-      <section className="card benchmark-section" aria-labelledby="records-heading">
-        <div className="benchmark-section-head">
+      <Card
+        as="section"
+        padding="compact"
+        className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+        aria-labelledby="records-heading"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 [&>h2]:mb-0">
           <h2 id="records-heading">Hasil per Record</h2>
           {run.summary ? (
-            <label className="toolbar-item">
+            <label className="toolbar-item w-full min-w-0 max-w-full min-[720px]:w-auto min-[720px]:flex-row min-[720px]:items-center min-[720px]:gap-2 [&>span]:whitespace-nowrap print:hidden">
               <span>Filter konfigurasi</span>
               <select
+                className="min-h-11 w-full max-w-full rounded-[var(--radius-control)] border border-line-input bg-surface px-2.5 py-2 font-[inherit] text-base font-normal text-ink min-[720px]:w-auto min-[720px]:min-w-[12rem]"
                 value={configFilter}
                 onChange={(e) => {
                   setConfigFilter(e.target.value);
@@ -320,7 +332,7 @@ export function BenchmarkRunPage() {
         ) : null}
         {recordsState.status === "ready" && recordsState.data.items.length > 0 ? (
           <>
-            <div className="benchmark-scroll-x">
+            <div className="benchmark-scroll-x benchmark-scroll-sticky">
               <table className="benchmark-table benchmark-table-records">
                 <thead>
                   <tr>
@@ -338,8 +350,8 @@ export function BenchmarkRunPage() {
                   {recordsState.data.items.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <code className="benchmark-nowrap">{r.record_id}</code>
-                        <span className="cell-sub benchmark-nowrap">{r.config_key}</span>
+                        <code className="whitespace-nowrap">{r.record_id}</code>
+                        <span className="cell-sub whitespace-nowrap">{r.config_key}</span>
                       </td>
                       <td>
                         {r.payload.jenis_usaha ?? "-"}
@@ -356,14 +368,14 @@ export function BenchmarkRunPage() {
                       </td>
                       <td className="benchmark-raw-cell">{r.raw_output ?? "—"}</td>
                       <td>{r.violations.length === 0 ? "—" : r.violations.join(", ")}</td>
-                      <td className="benchmark-nowrap">
+                      <td className="whitespace-nowrap">
                         {r.is_abstain
                           ? "ABSTAIN (PERLU_VERIFIKASI)"
                           : r.predicted_class
                             ? `${r.predicted_class} (GP ${r.predicted_major_group})`
                             : "—"}
                       </td>
-                      <td className="benchmark-nowrap">
+                      <td className="whitespace-nowrap">
                         {r.label_class
                           ? `${r.label_class} (GP ${r.label_major_group})`
                           : r.label_major_group ?? "—"}
@@ -399,9 +411,14 @@ export function BenchmarkRunPage() {
             ) : null}
           </>
         ) : null}
-      </section>
+      </Card>
 
-      <section className="card benchmark-section" aria-labelledby="calls-heading">
+      <Card
+        as="section"
+        padding="compact"
+        className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+        aria-labelledby="calls-heading"
+      >
         <h2 id="calls-heading">Log Pemanggilan Model</h2>
         {callsState.status === "loading" ? (
           <StateView state="loading" message="Memuat log pemanggilan…" />
@@ -414,7 +431,7 @@ export function BenchmarkRunPage() {
         ) : null}
         {callsState.status === "ready" && callsState.data.items.length > 0 ? (
           <>
-            <div className="benchmark-scroll-x">
+            <div className="benchmark-scroll-x benchmark-scroll-sticky">
               <table className="benchmark-table benchmark-table-records">
                 <thead>
                   <tr>
@@ -431,8 +448,8 @@ export function BenchmarkRunPage() {
                   {callsState.data.items.map((c) => (
                     <tr key={c.id}>
                       <td>
-                        <code className="benchmark-nowrap">{c.record_id ?? "—"}</code>
-                        <span className="cell-sub benchmark-nowrap">{c.config_key ?? "—"}</span>
+                        <code className="whitespace-nowrap">{c.record_id ?? "—"}</code>
+                        <span className="cell-sub whitespace-nowrap">{c.config_key ?? "—"}</span>
                       </td>
                       <td>
                         {c.call_kind} (ke-{c.attempt}
@@ -442,7 +459,7 @@ export function BenchmarkRunPage() {
                         {c.adapter_kind} · {c.adapter_name}
                       </td>
                       <td>{c.status}</td>
-                      <td className="benchmark-nowrap">{c.duration_ms} ms</td>
+                      <td className="whitespace-nowrap">{c.duration_ms} ms</td>
                       <td>
                         {c.tokens_in !== null && c.tokens_out !== null
                           ? `${c.tokens_in} / ${c.tokens_out}`
@@ -479,7 +496,7 @@ export function BenchmarkRunPage() {
             ) : null}
           </>
         ) : null}
-      </section>
+      </Card>
     </section>
   );
 }

@@ -15,8 +15,8 @@ def test_districts_for_all_roles(world: World, as_user, actor: str) -> None:
     assert response.json() == {
         "version": VERSION,
         "items": [
-            {"code": DISTRICT_1, "name": "Kecamatan Uji Satu"},
-            {"code": DISTRICT_2, "name": "Kecamatan Uji Dua"},
+            {"code": DISTRICT_1, "name": "Balige"},
+            {"code": DISTRICT_2, "name": "Laguboti"},
         ],
     }
 
@@ -30,8 +30,8 @@ def test_villages_by_district(world: World, as_user, actor: str) -> None:
     assert response.json() == {
         "version": VERSION,
         "items": [
-            {"code": VILLAGE_A, "name": "Desa Uji A", "district_code": DISTRICT_1},
-            {"code": VILLAGE_A2, "name": "Desa Uji A2", "district_code": DISTRICT_1},
+            {"code": VILLAGE_A, "name": "Hutanamora", "district_code": DISTRICT_1},
+            {"code": VILLAGE_A2, "name": "Matio", "district_code": DISTRICT_1},
         ],
     }
 

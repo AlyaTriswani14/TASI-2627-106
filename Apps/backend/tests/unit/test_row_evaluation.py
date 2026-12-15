@@ -20,8 +20,8 @@ from app.services.quality.identity_keys import identity_key
 from app.settings import DEFAULT_REQUIRED_SUBMIT_FIELDS
 from tests.fixtures import xlsx_builder as builder
 
-D1, D2 = "99.99.01", "99.99.02"
-A, A2, B = "99.99.01.2001", "99.99.01.2002", "99.99.02.2001"
+D1, D2 = "12.12.01", "12.12.02"
+A, A2, B = "12.12.01.2003", "12.12.01.2006", "12.12.02.2003"
 REGIONS = RegionIndex(
     districts={D1: builder.KEC_1, D2: builder.KEC_2},
     villages=[(A, D1, builder.DESA_A), (A2, D1, builder.DESA_A2), (B, D2, builder.DESA_B)],
@@ -78,22 +78,22 @@ def test_valid_row_values(mixed) -> None:
 
 def test_region_case_and_spaces_ignored_prefix_kept(mixed) -> None:
     rows, _ = mixed
-    assert _eval(rows[5]).village_code == A  # "desa contoh a" / "KECAMATAN CONTOH SATU"
+    assert _eval(rows[5]).village_code == A  # "hutanamora" / "BALIGE"
     assert _eval(rows[20]).village_code == B  # spasi berlebih
     cells = dict(rows[4])
-    cells["E"] = {"t": "s", "v": "Contoh A"}  # tanpa awalan "Desa": tidak ditebak
+    cells["E"] = {"t": "s", "v": "Huta Namora"}  # ejaan berbeda: tidak ditebak
     assert ["village", "WILAYAH_TIDAK_DITEMUKAN"] in _codes(_eval(cells))
 
 
 def test_same_village_name_in_two_districts() -> None:
     regions = RegionIndex(
         districts={D1: "Kecamatan Satu", D2: "Kecamatan Dua"},
-        villages=[("99.99.01.3001", D1, "Desa Sama"), ("99.99.02.3001", D2, "Desa Sama")],
+        villages=[("12.12.01.3001", D1, "Desa Sama"), ("12.12.02.3001", D2, "Desa Sama")],
     )
     mapping = {"village": "A", "district": "B"}
     one = _eval({"A": {"t": "s", "v": "Desa Sama"}, "B": {"t": "s", "v": "Kecamatan Dua"}},
                 mapping, regions)
-    assert one.village_code == "99.99.02.3001" and one.district_code == D2
+    assert one.village_code == "12.12.02.3001" and one.district_code == D2
 
 
 def test_numeric_identity_cells_not_transferred(mixed) -> None:

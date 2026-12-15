@@ -66,11 +66,16 @@ export function MarkingDialog({ pair, onMarked, onConflict, onClose, onUnauthent
   }
 
   return (
-    <form className="card panel" onSubmit={handleSubmit} aria-labelledby="marking-dialog-title" noValidate>
-      <h2 id="marking-dialog-title" ref={headingRef} tabIndex={-1}>
+    <form
+      className="card mb-4 border-l-[5px] border-l-brand p-5"
+      onSubmit={handleSubmit}
+      aria-labelledby="marking-dialog-title"
+      noValidate
+    >
+      <h2 id="marking-dialog-title" ref={headingRef} tabIndex={-1} className="mt-0 mb-1 focus-visible:outline-offset-4">
         Tandai pasangan
       </h2>
-      <p className="muted">
+      <p className="mt-0 mb-4 text-muted">
         Status sekarang: <strong>{STAFF_STATUS_LABELS[pair.staff_status]}</strong> (versi {pair.staff_status_version})
       </p>
       {conflict ? (
@@ -125,7 +130,7 @@ export function MarkingDialog({ pair, onMarked, onConflict, onClose, onUnauthent
             : null}
         </select>
       </Field>
-      <div className="actions form-actions">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
         <button type="submit" disabled={submitting}>
           {submitting ? "Menyimpan…" : "Simpan penandaan"}
         </button>

@@ -19,8 +19,8 @@ const RULES: FormRules = {
 function valid(overrides: Partial<FormValues> = {}): FormValues {
   return {
     ...emptyFormValues(),
-    district_code: "99.99.01",
-    village_code: "99.99.01.2001",
+    district_code: "12.12.01",
+    village_code: "12.12.01.2003",
     owner_name: "Pengusaha Contoh Validasi",
     nik: "0999010101900001",
     phone: "080012345678",

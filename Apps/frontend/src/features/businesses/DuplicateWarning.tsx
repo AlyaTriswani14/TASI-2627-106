@@ -2,6 +2,7 @@
 // Tidak merender NIK kandidat; tombol Batal mempertahankan seluruh isian formulir, tombol Lanjut
 // mewajibkan penjelasan singkat dengan peringatan larangan menulis NIK/telepon.
 import { useEffect, useRef, useState } from "react";
+import { Card } from "../../components/Card";
 import { Field } from "../../components/Field";
 import { formatMatchReasons, type DuplicateCandidate } from "./types";
 
@@ -45,20 +46,20 @@ export function DuplicateWarning({
   }
 
   return (
-    <div className="card panel duplicate-panel" role="region" aria-labelledby="duplicate-heading">
-      <h2 id="duplicate-heading" tabIndex={-1} ref={headingRef}>
+    <Card padding="none" className="mb-4 border-l-[5px] border-l-focus p-5" role="region" aria-labelledby="duplicate-heading">
+      <h2 id="duplicate-heading" tabIndex={-1} ref={headingRef} className="mt-0 focus-visible:outline-offset-4">
         Kemungkinan usaha duplikat di desa ini
       </h2>
       <p>{message}</p>
 
-      <ul className="duplicate-candidates">
+      <ul className="my-3 grid list-none gap-2 p-0">
         {candidates.map((c) => (
-          <li key={c.id} className="duplicate-candidate">
-            <div className="duplicate-candidate-top">
+          <li key={c.id} className="rounded-[var(--radius-control)] border border-line bg-slate-50 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <strong>{c.business_name ?? "(tanpa nama usaha)"}</strong>
               <span className="simulasi-label">{formatMatchReasons(c.match_reasons)}</span>
             </div>
-            <div className="muted duplicate-candidate-meta">
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
               <span>Pengusaha: {c.owner_name ?? "—"}</span>
               <span>Jenis usaha: {c.business_type_raw ?? "—"}</span>
             </div>
@@ -92,7 +93,7 @@ export function DuplicateWarning({
         />
       </Field>
 
-      <div className="actions">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={handleContinue} disabled={submitting}>
           {submitting ? "Menyimpan…" : "Lanjut"}
         </button>
@@ -100,6 +101,6 @@ export function DuplicateWarning({
           Batal
         </button>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -2,6 +2,8 @@
 
 Panduan pembangunan prototipe penelitian TASI-2627-106 untuk DKUKMPP Kabupaten Toba. Aplikasi membantu operator desa menghimpun data UMKM, memetakan jenis usaha ke KBLI 2025, dan menyerahkan keluaran yang perlu diperiksa kepada staf dinas.
 
+**Status 15 Desember 2026:** Penjelajah & Detail KBLI 2025 dibuka sebagai halaman awal publik tanpa sesi login dengan tombol `Masuk` di header (`KT-179`, `FR-007`), dan lapisan tampilan frontend dimigrasikan ke **Tailwind CSS v4** (`tailwindcss` `4.3.5` + `@tailwindcss/vite` `4.3.5`, `KT-180`) dengan token tema sistem informasi dinas. Diverifikasi otomatis: `pytest` unit `637/637` + integrasi akses/privasi KBLI `47/47`, `typecheck`, `Vitest` `128/128`, `build`, dan `Playwright` `14/14` (`desktop` & `ponsel`).
+
 **Status 10 Desember 2026:** fitur `003-kamus-kbli-dan-benchmark` (tahap T4, Fase 1–7, T001–T134) selesai dibangun dan diuji otomatis; gladi manual peramban (`quickstart.md §4` 1–19), pencocokan 30 entri PDF oleh manusia (`kbli_pdf_check record`), dan uji kesetaraan `pgvector` di Compose **BELUM DIUJI/DILAKUKAN**. Semua run memakai simulasi/sintetis dan **tidak menghasilkan angka penelitian atau model pemenang**. Lihat "Status fitur 003 Fase 7 / titik henti T4" di bawah.
 
 **Status 9 Desember 2026:** fitur `002-impor-dan-kualitas-data` (tahap T3, Fase 1–9, T001–T116) selesai dibangun dan diuji otomatis; gladi manual peramban dan pengukuran SC-002 **BELUM DIUJI**. Lihat "Status fitur 002 Fase 9 / titik henti T3" di bawah. **Data asli dinas tidak boleh diimpor** sampai pemusnahan snapshot (FR-033, KT-81) dibangun dan diuji.
@@ -92,8 +94,8 @@ Akun demo dibuat oleh seed (`uv run python -m app.seed --reset`). Semuanya memak
 
 | Akun | Peran | Desa | Akses pada T1 |
 | --- | --- | --- | --- |
-| `operator.desa.a` | Operator desa | Desa Contoh A | daftar, cari, detail usaha desa A saja |
-| `operator.desa.b` | Operator desa | Desa Contoh B | daftar, cari, detail usaha desa B saja |
+| `operator.desa.a` | Operator desa | Desa Hutanamora (12.12.01.2003, Kec. Balige) | daftar, cari, detail usaha desa A saja |
+| `operator.desa.b` | Operator desa | Desa Sintong Marnipi (12.12.02.2003, Kec. Laguboti) | daftar, cari, detail usaha desa B saja |
 | `staf.dinas` | Staf dinas | — | baca semua desa, filter kecamatan/desa |
 | `pimpinan` | Pimpinan | — | ditolak (403) pada data usaha |
 
@@ -163,8 +165,8 @@ Kata sandi keempat akun dibaca dari `SEED_DEMO_PASSWORD` di `Apps/.env` saat `uv
 
 | Akun | Peran | Desa | Akses pada T2 |
 | --- | --- | --- | --- |
-| `operator.desa.a` | Operator desa | Desa Contoh A | daftar, tambah, ubah, ubah status, riwayat audit, draf (`/draf`), duplikat desa A saja |
-| `operator.desa.b` | Operator desa | Desa Contoh B | sama seperti di atas, hanya untuk Desa Contoh B |
+| `operator.desa.a` | Operator desa | Desa Hutanamora (12.12.01.2003, Kec. Balige) | daftar, tambah, ubah, ubah status, riwayat audit, draf (`/draf`), duplikat desa A saja |
+| `operator.desa.b` | Operator desa | Desa Sintong Marnipi (12.12.02.2003, Kec. Laguboti) | sama seperti di atas, hanya untuk Desa Sintong Marnipi |
 | `staf.dinas` | Staf dinas | — | baca semua desa + filter Kecamatan/Desa, baca detail & riwayat audit; tanpa tombol tulis |
 | `pimpinan` | Pimpinan | — | hanya halaman pemberitahuan `/rekap`; akses usaha/draf/form-options ditolak `403` |
 
@@ -180,7 +182,7 @@ Kata sandi keempat akun dibaca dari `SEED_DEMO_PASSWORD` di `Apps/.env` saat `uv
 
 - **Batas tahap:** Seluruh data bersifat sintetis; status standardisasi masih `SIMULASI` (`"Simulasi — belum distandardisasi"`) tanpa kode KBLI atau model LLM/embedding; halaman `/rekap` hanya pemberitahuan menuju fitur 005. Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi RQ1–RQ3.
 - **SC-002 (uji peserta manusia):** **BELUM DIUJI** — Playwright (`34,1 dtk`) membuktikan kelengkapan alur otomatis, bukan durasi operator manusia. Pengukuran manusia terpisah (`< 300 dtk` pada desktop dan ponsel dengan 2 peserta non-RQ3) menunggu ketersediaan peserta (`quickstart.md §4.1`). Pemeriksaan manual DevTools Offline (`T089`) dan gladi manual penuh (`T098`) juga menunggu sesi uji manual oleh Julius.
-- **Dependensi yang belum tersedia (untuk tahap berikutnya):** referensi wilayah resmi Kemendagri (menggantikan desa contoh `99.99…`), kamus resmi KBLI 2025 (Peraturan BPS 7/2025 untuk Tahap T4), pedoman/glosarium KBLI dari DKUKMPP, pilihan model LLM/embedding hasil benchmarking, serta peserta uji penerimaan SC-002.
+- **Dependensi yang belum tersedia (untuk tahap berikutnya):** referensi wilayah Kemendagri (sejak 15 Des 2026 dimuat dari kompilasi sekunder, belum dicocokkan dengan lampiran resmi; KT-188), kamus resmi KBLI 2025 (Peraturan BPS 7/2025 untuk Tahap T4), pedoman/glosarium KBLI dari DKUKMPP, pilihan model LLM/embedding hasil benchmarking, serta peserta uji penerimaan SC-002.
 
 ## Status fitur 002 Fase 1–3 / MVP impor (5 Desember 2026)
 
@@ -317,7 +319,7 @@ Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi penelit
 - **SC-002** (staf mengimpor `impor_002_seratus.xlsx` sampai konfirmasi < 10 menit): **BELUM DIUJI**.
 - **Data asli dinas tidak boleh diimpor** sebelum prosedur pemusnahan snapshot FR-033 dibangun dan diuji (constitution v2.2.0 Prinsip V, KT-81). Snapshot berkas dan nilai sumber tidak dapat diubah atau dihapus setelah konfirmasi.
 - **Skala menurut penjualan memakai pemetaan kisaran contoh** (berlabel "contoh, menunggu konfirmasi dinas") dan **skala tunggal belum aktif** (`BELUM_AKTIF`) sampai DKUKMPP memutuskan kebijakannya.
-- Sinonim header berlabel contoh; kecocokannya dengan struktur workbook dinas belum diketahui. Referensi wilayah masih desa contoh `99.99…`, bukan referensi Kemendagri.
+- Sinonim header berlabel contoh; kecocokannya dengan struktur workbook dinas belum diketahui. Referensi wilayah kini Kemendagri Kabupaten Toba (KT-188); nama desa di workbook yang memakai awalan "Desa"/"Kec." belum dicocokkan otomatis.
 
 ## Status fitur 003 Fase 3 / US1 kamus KBLI 2025 berversi (9 Desember 2026)
 
@@ -454,6 +456,16 @@ npm.cmd run build
 npm.cmd run test:e2e                                       # demo-t0-t2, impor-t3, kbli-t4, benchmark-t4 (desktop & 390 px)
 ```
 
+### Referensi wilayah Kemendagri Kabupaten Toba (KT-188, 15 Desember 2026)
+
+Wilayah sintetis `99.99` (Desa Contoh A/A2/B) diganti wilayah Kemendagri Kabupaten Toba asli: 16 kecamatan, 244 desa/kelurahan, dari `data/reference/wilayah_toba_kepmendagri_2025.csv`. Sumber, checksum, dan status verifikasinya ada di [data/reference/README.md](data/reference/README.md). Pemuatan dilakukan lewat perintah internal; tidak ada peran admin dan tidak ada halaman unggah. Usaha, NIK, telepon, dan alamat seed tetap rekaan.
+
+```powershell
+# Dari G:\TASI-2627-106\Apps\backend (terbukti 15 Des 2026 pada basis data umkm)
+uv run python -m app.services.wilayah_ingest --file ..\data\reference\wilayah_toba_kepmendagri_2025.csv   # 16 kecamatan, 231 desa, 13 kelurahan; diulang -> "sudah dimuat"
+uv run python -m app.seed --reset                                                                          # memuat wilayah yang sama (idempoten), 4 akun, 8 usaha
+```
+
 ### Hasil uji aplikasi (10 Desember 2026, data sintetis + kamus resmi)
 
 - `uv run ruff check .`: hanya 1 `I001` pra-ada di `tests/unit/test_row_evaluation.py` (berkas tidak disentuh).
@@ -472,5 +484,5 @@ Semua hasil di atas adalah **pengujian perangkat lunak**, bukan evaluasi penelit
 - ⏳ **Model embedding multibahasa dan model LLM (open-weight lokal / proprietary)**, kredensial, GPU/API, dan tarif bertanggal (`Apps/experiments/configs/tarif-model.json` masih kosong).
 - ⏳ **Gold standard 100 record pengembangan + daftar 400 ID uji resmi** (split belum dikunci tim) dan peta singkatan `teks-v1` (masih kosong).
 - ⏳ **Pedoman KBLI dari DKUKMPP** (glosarium P2a, aturan pengodean KBLI, padanan klaster — ketiga aturan dinas berstatus `MENUNGGU_DOKUMEN_DINAS`).
-- ⏳ **Referensi wilayah resmi Kemendagri** (wilayah masih contoh `99.99…`; di luar lingkup fitur 003).
+- ⏳ **Pencocokan referensi wilayah dengan lampiran resmi Kepmendagri 300.2.2-2138/2025**: wilayah Kabupaten Toba (16 kecamatan, 244 desa/kelurahan) sudah dimuat sejak 15 Des 2026 dari kompilasi sekunder `wilayah.sql` (KT-188, `data/reference/README.md`), **BELUM DICOCOKKAN** dengan lampiran resmi atau dikonfirmasi DKUKMPP.
 - Tetap berlaku dari T3: **data asli dinas tidak boleh diimpor** sebelum pemusnahan snapshot FR-033 dibangun dan diuji (KT-81).

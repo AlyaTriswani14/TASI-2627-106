@@ -31,8 +31,8 @@ PRIVACY_MARKERS = [
 BEFORE = {
     "id": "00000000-0000-0000-0000-000000000001",
     "revision": 1,
-    "district_code": "99.99.01",
-    "village_code": "99.99.01.2001",
+    "district_code": "12.12.01",
+    "village_code": "12.12.01.2003",
     "business_name": "Usaha Lama",
     "business_type_raw": "tenun",
     "main_product_description": "Kain",
@@ -63,7 +63,7 @@ def test_creation_records_allowlisted_values_and_markers() -> None:
 
     assert changes["capital_idr"] == {"field": "capital_idr", "old": None, "new": 1000000}
     assert changes["data_origin"] == {"field": "data_origin", "old": None, "new": "ISIAN_FORMULIR"}
-    assert changes["village_code"]["new"] == "99.99.01.2001"
+    assert changes["village_code"]["new"] == "12.12.01.2003"
     for identity_field in ("owner_name", "nik", "phone", "address"):
         assert changes[identity_field] == {"field": identity_field, "identity": True}
     for free_field in ("nib", "business_name", "business_type_raw", "main_product_description"):

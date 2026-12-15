@@ -1,7 +1,8 @@
 // Konfirmasi impor (T050; contracts 002 §3.1 POST commit). Satu Idempotency-Key per percobaan:
 // kunci dibuat saat dialog dibuka dan dipakai ulang bila pengiriman diulang setelah gangguan jaringan.
 // Tombol nonaktif selama terkirim. ROWS_UNRESOLVED menampilkan nomor baris yang belum selesai.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { ModalDialog } from "../../components/ModalDialog";
 import { ApiError, apiRequest } from "../../lib/api";
 import { newRequestKey } from "../../lib/format";
 import { parsePreviousBatch } from "./importFormat";
@@ -32,8 +33,6 @@ export function CommitDialog({
   const [rowNumbers, setRowNumbers] = useState<number[]>([]);
   const [total, setTotal] = useState(0);
   const [duplicateBlocked, setDuplicateBlocked] = useState(false);
-
-  useEffect(() => headingRef.current?.focus(), []);
 
   const toImport = (summary.valid ?? 0) + (summary.valid_with_findings ?? 0);
 
@@ -69,41 +68,46 @@ export function CommitDialog({
   }
 
   return (
-    <div className="dialog-backdrop">
-      <section className="card panel import-dialog" role="dialog" aria-modal="true" aria-labelledby="judul-konfirmasi">
-        <h2 id="judul-konfirmasi" ref={headingRef} tabIndex={-1}>
-          Konfirmasi impor
-        </h2>
-        <p>
-          {toImport} baris akan dibuat sebagai usaha baru; {summary.excluded ?? 0} baris dikecualikan. Usaha hasil impor
-          belum berstatus terverifikasi sampai operator desa menyimpan formulirnya. Tindakan ini tidak dapat dibatalkan.
-        </p>
-        {error ? (
-          <div className="alert alert-error" role="alert">
-            <p>{error}</p>
-            {rowNumbers.length > 0 ? (
-              <p>
-                Baris: {rowNumbers.join(", ")}
-                {total > rowNumbers.length ? ` dan ${total - rowNumbers.length} lainnya` : ""}.
-              </p>
-            ) : null}
-            {duplicateBlocked ? (
-              <p>
-                Ada usaha baru yang terdata setelah pratinjau dibangun dan cocok dengan baris di atas. Tutup dialog, buka
-                "Ubah sheet atau pemetaan", lalu bangun ulang pratinjau untuk meninjau kandidat itu.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="form-actions">
-          <button type="button" onClick={confirm} disabled={submitting}>
-            {submitting ? "Mengonfirmasi…" : "Konfirmasi impor"}
-          </button>
-          <button type="button" className="button-secondary" onClick={onClose} disabled={submitting}>
-            Batal
-          </button>
+    <ModalDialog
+      labelledBy="judul-konfirmasi"
+      onClose={onClose}
+      closeDisabled={submitting}
+      initialFocusRef={headingRef}
+      maxWidthClass="max-w-[36rem]"
+      className="border-l-[5px] border-l-brand"
+    >
+      <h2 id="judul-konfirmasi" ref={headingRef} tabIndex={-1} className="mt-0 focus-visible:outline-offset-4">
+        Konfirmasi impor
+      </h2>
+      <p>
+        {toImport} baris akan dibuat sebagai usaha baru; {summary.excluded ?? 0} baris dikecualikan. Usaha hasil impor
+        belum berstatus terverifikasi sampai operator desa menyimpan formulirnya. Tindakan ini tidak dapat dibatalkan.
+      </p>
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <p>{error}</p>
+          {rowNumbers.length > 0 ? (
+            <p>
+              Baris: {rowNumbers.join(", ")}
+              {total > rowNumbers.length ? ` dan ${total - rowNumbers.length} lainnya` : ""}.
+            </p>
+          ) : null}
+          {duplicateBlocked ? (
+            <p>
+              Ada usaha baru yang terdata setelah pratinjau dibangun dan cocok dengan baris di atas. Tutup dialog, buka
+              "Ubah sheet atau pemetaan", lalu bangun ulang pratinjau untuk meninjau kandidat itu.
+            </p>
+          ) : null}
         </div>
-      </section>
-    </div>
+      ) : null}
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
+        <button type="button" onClick={confirm} disabled={submitting}>
+          {submitting ? "Mengonfirmasi…" : "Konfirmasi impor"}
+        </button>
+        <button type="button" className="button-secondary" onClick={onClose} disabled={submitting}>
+          Batal
+        </button>
+      </div>
+    </ModalDialog>
   );
 }

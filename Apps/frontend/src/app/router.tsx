@@ -23,10 +23,27 @@ import { KbliDetailPage } from "../features/kbli/KbliDetailPage";
 import { KbliExplorerPage } from "../features/kbli/KbliExplorerPage";
 import { ImportPreviewPage } from "../features/imports/ImportPreviewPage";
 import { ImportUploadPage } from "../features/imports/ImportUploadPage";
+import { ExportPreviewPage } from "../features/previews/ExportPreviewPage";
+import { RecapPreviewPage } from "../features/previews/RecapPreviewPage";
+import { SawRankingPreviewPage } from "../features/previews/SawRankingPreviewPage";
+import { VerificationQueuePreviewPage } from "../features/previews/VerificationQueuePreviewPage";
+import { VillageHomePreviewPage } from "../features/previews/VillageHomePreviewPage";
+import { VillageSubmissionsPreviewPage } from "../features/previews/VillageSubmissionsPreviewPage";
 import { SummaryNoticePage } from "../features/summary/SummaryNoticePage";
 
 // Pelindung rute: tanpa sesi (401 dari /api/auth/me) diarahkan ke /masuk (US1-4).
 // Server tetap penentu akses; pelindung ini hanya mengatur tampilan.
+// Akses akar (`/`) mengarah ke /referensi/kbli bila belum masuk (KT-179).
+function RootIndex() {
+  const { state, reload } = useAuth();
+  if (state.status === "loading") return <StateView state="loading" />;
+  if (state.status === "error") {
+    return <StateView state="error" message={state.message} onRetry={reload} />;
+  }
+  if (!state.user) return <Navigate to="/referensi/kbli" replace />;
+  return <Navigate to={state.user.role === "PIMPINAN" ? "/rekap" : "/umkm"} replace />;
+}
+
 function RequireAuth() {
   const { state, reload } = useAuth();
   const location = useLocation();
@@ -80,7 +97,11 @@ export const router = createBrowserRouter([
     path: "/",
     element: <Layout />,
     children: [
+      { index: true, element: <RootIndex /> },
       { path: "masuk", element: <LoginPage /> },
+      // Referensi KBLI 2025 terbuka publik tanpa sesi dan untuk ketiga peran (KT-179).
+      { path: "referensi/kbli", element: <KbliExplorerPage /> },
+      { path: "referensi/kbli/:kode", element: <KbliDetailPage /> },
       {
         element: <RequireAuth />,
         children: [
@@ -88,14 +109,9 @@ export const router = createBrowserRouter([
             element: <RequireLeader />,
             children: [{ path: "rekap", element: <SummaryNoticePage /> }],
           },
-          // Referensi KBLI 2025 untuk ketiga peran: di bawah RequireAuth, di luar RequireNotLeader
-          // (fitur 003 T062, R6).
-          { path: "referensi/kbli", element: <KbliExplorerPage /> },
-          { path: "referensi/kbli/:kode", element: <KbliDetailPage /> },
           {
             element: <RequireNotLeader />,
             children: [
-              { index: true, element: <Navigate to="/umkm" replace /> },
               { path: "umkm", element: <BusinessListPage /> },
               { path: "umkm/:id", element: <BusinessDetailPage /> },
               { path: "umkm/:id/riwayat", element: <AuditHistoryPage /> },
@@ -105,6 +121,8 @@ export const router = createBrowserRouter([
                   { path: "umkm/baru", element: <BusinessFormPage /> },
                   { path: "umkm/:id/ubah", element: <BusinessFormPage /> },
                   { path: "draf", element: <DraftsPage /> },
+                  { path: "beranda", element: <VillageHomePreviewPage /> },
+                  { path: "riwayat-pengiriman", element: <VillageSubmissionsPreviewPage /> },
                 ],
               },
             ],
@@ -120,6 +138,10 @@ export const router = createBrowserRouter([
               { path: "duplikat/:id", element: <DuplicatePairPage /> },
               { path: "benchmark", element: <BenchmarkPage /> },
               { path: "benchmark/:id", element: <BenchmarkRunPage /> },
+              { path: "antrean-verifikasi", element: <VerificationQueuePreviewPage /> },
+              { path: "rekapitulasi", element: <RecapPreviewPage /> },
+              { path: "pemeringkatan-saw", element: <SawRankingPreviewPage /> },
+              { path: "ekspor", element: <ExportPreviewPage /> },
             ],
           },
         ],

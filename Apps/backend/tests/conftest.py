@@ -42,11 +42,11 @@ def _disable_benchmark_worker_by_default() -> Iterator[None]:
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_PASSWORD = "kata-sandi-uji-sintetis"
 
-VILLAGE_A = "99.99.01.2001"
-VILLAGE_A2 = "99.99.01.2002"
-VILLAGE_B = "99.99.02.2001"
-DISTRICT_1 = "99.99.01"
-DISTRICT_2 = "99.99.02"
+VILLAGE_A = "12.12.01.2003"
+VILLAGE_A2 = "12.12.01.2006"
+VILLAGE_B = "12.12.02.2003"
+DISTRICT_1 = "12.12.01"
+DISTRICT_2 = "12.12.02"
 
 
 def _test_database_url() -> str:
@@ -248,18 +248,18 @@ def build_regions(session: Session) -> None:
     session.flush()
     session.add_all(
         [
-            District(code=DISTRICT_1, name="Kecamatan Uji Satu", reference_version_id=version.id),
-            District(code=DISTRICT_2, name="Kecamatan Uji Dua", reference_version_id=version.id),
+            District(code=DISTRICT_1, name="Balige", reference_version_id=version.id),
+            District(code=DISTRICT_2, name="Laguboti", reference_version_id=version.id),
         ]
     )
     session.flush()
     session.add_all(
         [
-            Village(code=VILLAGE_A, district_code=DISTRICT_1, name="Desa Uji A",
+            Village(code=VILLAGE_A, district_code=DISTRICT_1, name="Hutanamora",
                     reference_version_id=version.id),
-            Village(code=VILLAGE_A2, district_code=DISTRICT_1, name="Desa Uji A2",
+            Village(code=VILLAGE_A2, district_code=DISTRICT_1, name="Matio",
                     reference_version_id=version.id),
-            Village(code=VILLAGE_B, district_code=DISTRICT_2, name="Desa Uji B",
+            Village(code=VILLAGE_B, district_code=DISTRICT_2, name="Sintong Marnipi",
                     reference_version_id=version.id),
         ]
     )

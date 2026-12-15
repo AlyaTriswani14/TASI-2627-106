@@ -12,15 +12,15 @@ interface FieldProps {
 
 export function Field({ id, label, error, hint, required, children }: FieldProps) {
   return (
-    <div className={error ? "field field-invalid" : "field"}>
-      <label htmlFor={id}>
+    <div className={`field flex flex-col gap-1 mb-4${error ? " field-invalid" : ""}`}>
+      <label className="font-semibold" htmlFor={id}>
         {label}
-        {required ? <span className="field-required"> (wajib)</span> : null}
+        {required ? <span className="font-normal text-muted"> (wajib)</span> : null}
       </label>
       {children}
-      {hint && !error ? <p className="field-hint">{hint}</p> : null}
+      {hint && !error ? <p className="field-hint m-0 text-sm text-muted">{hint}</p> : null}
       {error ? (
-        <p className="field-error" id={`${id}-error`} role="alert">
+        <p className="field-error m-0 text-sm font-semibold text-danger" id={`${id}-error`} role="alert">
           {error}
         </p>
       ) : null}

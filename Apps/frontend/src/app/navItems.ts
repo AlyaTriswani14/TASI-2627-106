@@ -1,6 +1,6 @@
-// Menu navigasi per peran (fitur 003 T062; R6, KT-131). Hanya mengatur tampilan; server tetap
-// penentu akses. Referensi KBLI 2025 terbuka untuk ketiga peran karena tidak memuat data usaha.
-// Tautan "Benchmark" (khusus staf) ditambahkan bersama halamannya di Fase 6 (KT-160).
+// Menu navigasi per peran dan pengunjung publik (fitur 003 T062; R6, KT-131, KT-179). Hanya mengatur
+// tampilan; server tetap penentu akses. Referensi KBLI 2025 terbuka untuk publik maupun ketiga peran
+// karena tidak memuat data usaha. Tautan "Benchmark" (khusus staf) ditambahkan bersama halamannya di Fase 6 (KT-160).
 import type { Role } from "../features/auth/AuthProvider";
 
 export interface NavItem {
@@ -23,5 +23,5 @@ const NAV_ITEMS: Record<Role, NavItem[]> = {
 };
 
 export function navItemsFor(role: Role | null | undefined): NavItem[] {
-  return role ? NAV_ITEMS[role].map((item) => ({ ...item })) : [];
+  return role ? NAV_ITEMS[role].map((item) => ({ ...item })) : [{ ...KBLI }];
 }

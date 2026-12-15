@@ -1,6 +1,7 @@
 // Panel daftar berkas manifest lokal dan pendaftaran manifest (fitur 003 T114; FR-045, kontrak §3.2).
 // Tidak ada unggah berkas dari peramban; berkas hanya dibaca dari direktori lokal server.
 import { useState } from "react";
+import { Card } from "../../components/Card";
 import { ApiError } from "../../lib/api";
 import { formatWib } from "../../lib/format";
 import { registerManifest } from "./api";
@@ -84,8 +85,13 @@ export function ManifestPanel({
   }
 
   return (
-    <section className="card benchmark-section" aria-labelledby="manifest-heading">
-      <div className="benchmark-section-head">
+    <Card
+      as="section"
+      padding="compact"
+      className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+      aria-labelledby="manifest-heading"
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 [&>h2]:mb-0">
         <h2 id="manifest-heading">Manifest Lokal</h2>
         <p className="field-hint">
           Berkas dibaca langsung dari folder server yang diizinkan (tanpa unggah berkas).
@@ -96,12 +102,12 @@ export function ManifestPanel({
         <div className="state-view state-error benchmark-alert" role="alert">
           <p>{errorMsg}</p>
           {violations.length > 0 ? (
-            <ul className="benchmark-violations">
+            <ul className="mt-2 mb-0 list-disc pl-5">
               {violations.map((v, i) => (
                 <li key={`${v.code}-${i}`}>
                   <strong>{v.code}</strong>: {v.message}
                   {v.record_ids.length > 0 ? (
-                    <span className="benchmark-violation-ids">
+                    <span className="break-words">
                       {" "}
                       (ID: {v.record_ids.join(", ")}
                       {v.total > v.record_ids.length ? ` — total ${v.total}` : ""})
@@ -118,8 +124,8 @@ export function ManifestPanel({
       {available.length === 0 ? (
         <p className="field-hint">Belum ada berkas .json di direktori manifest yang diizinkan.</p>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
+        <div className="table-wrap table-wrap-sticky">
+          <table className="data-table benchmark-manifest-table">
             <caption className="visually-hidden">Daftar berkas manifest tersedia</caption>
             <thead>
               <tr>
@@ -139,7 +145,7 @@ export function ManifestPanel({
                   <tr key={key}>
                     <td data-label="Direktori">{item.directory}</td>
                     <td data-label="Berkas" className="cell-primary">
-                      <code className="benchmark-nowrap-desktop">{item.filename}</code>
+                      <code className="md:whitespace-nowrap">{item.filename}</code>
                     </td>
                     <td data-label="Jenis">
                       <select
@@ -184,7 +190,7 @@ export function ManifestPanel({
       {registered.length === 0 ? (
         <p className="field-hint">Belum ada manifest yang terdaftar.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap table-wrap-sticky">
           <table className="data-table">
             <caption className="visually-hidden">Daftar manifest terdaftar</caption>
             <thead>
@@ -201,7 +207,7 @@ export function ManifestPanel({
               {registered.map((m) => (
                 <tr key={m.id}>
                   <td data-label="Berkas" className="cell-primary">
-                    <code className="benchmark-nowrap-desktop">{m.filename}</code>
+                    <code className="md:whitespace-nowrap">{m.filename}</code>
                     <span className="cell-sub">{m.directory_key}</span>
                   </td>
                   <td data-label="Jenis / Label">
@@ -216,7 +222,7 @@ export function ManifestPanel({
                   </td>
                   <td data-label="Jumlah">{m.record_count}</td>
                   <td data-label="SHA-256">
-                    <code className="benchmark-nowrap-desktop" title={m.sha256}>
+                    <code className="md:whitespace-nowrap" title={m.sha256}>
                       {shortSha(m.sha256)}
                     </code>
                   </td>
@@ -235,6 +241,6 @@ export function ManifestPanel({
           </table>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

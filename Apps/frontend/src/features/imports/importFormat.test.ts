@@ -30,7 +30,7 @@ import {
 const ROW = {
   row_number: 6,
   status: "BERMASALAH",
-  source: { E: { t: "s", v: "Desa Contoh B" }, I: { t: "f", v: null }, C: { t: "n", v: "999" } },
+  source: { E: { t: "s", v: "Sintong Marnipi" }, I: { t: "f", v: null }, C: { t: "n", v: "999" } },
   mapped: { village_code: null },
   findings: [
     {
@@ -89,14 +89,14 @@ describe("label impor", () => {
 
 describe("sel sumber", () => {
   it("menampilkan nilai sel apa adanya", () => {
-    expect(formatCell({ t: "s", v: "Desa Contoh B" })).toBe("Desa Contoh B");
+    expect(formatCell({ t: "s", v: "Sintong Marnipi" })).toBe("Sintong Marnipi");
     expect(formatCell({ t: "n", v: "999010101910002" })).toBe("999010101910002");
     expect(formatCell({ t: "f", v: null })).toBe("(rumus tanpa nilai)");
     expect(formatCell(undefined)).toBe("—");
   });
 
   it("mengambil nilai sumber atribut lewat pemetaan", () => {
-    expect(sourceValue(ROW, { village: "E", capital: "I" }, "village")).toBe("Desa Contoh B");
+    expect(sourceValue(ROW, { village: "E", capital: "I" }, "village")).toBe("Sintong Marnipi");
     expect(sourceValue(ROW, { village: "E", capital: "I" }, "capital")).toBe("(rumus tanpa nilai)");
     expect(sourceValue(ROW, { village: "E" }, "phone")).toBe("—");
   });

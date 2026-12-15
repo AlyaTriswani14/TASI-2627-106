@@ -104,7 +104,8 @@ export function ImportSetupStep({
   return (
     <section className="card detail-section" aria-labelledby="judul-pengaturan">
       <h2 id="judul-pengaturan">Sheet, header, dan pemetaan kolom</h2>
-      <form className="toolbar" onSubmit={readHeader}>
+      <div className="p-4">
+        <form className="toolbar mb-3 border-0 p-0 shadow-none" onSubmit={readHeader}>
         <label className="toolbar-item">
           <span>Sheet</span>
           <select value={sheetName} onChange={(e) => setSheetName(e.target.value)}>
@@ -197,7 +198,7 @@ export function ImportSetupStep({
             </table>
           </div>
           {pendingReimport ? null : (
-            <div className="form-actions">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-3.5">
               <button type="button" onClick={() => buildPreview()} disabled={busy}>
                 {busy ? "Memproses…" : "Bangun pratinjau"}
               </button>
@@ -210,6 +211,7 @@ export function ImportSetupStep({
           {message}
         </p>
       ) : null}
+      </div>
     </section>
   );
 }

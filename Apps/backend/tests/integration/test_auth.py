@@ -27,9 +27,9 @@ def test_login_success_returns_user_and_secure_cookie(client: TestClient, world:
         "role": "OPERATOR_DESA",
         "village": {
             "code": VILLAGE_A,
-            "name": "Desa Uji A",
+            "name": "Hutanamora",
             "district_code": DISTRICT_1,
-            "district_name": "Kecamatan Uji Satu",
+            "district_name": "Balige",
         },
     }
     set_cookie = response.headers["set-cookie"]

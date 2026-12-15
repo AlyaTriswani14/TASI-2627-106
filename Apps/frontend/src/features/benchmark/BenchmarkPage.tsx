@@ -1,6 +1,7 @@
 // Halaman utama Benchmark Pengembangan khusus staf dinas (fitur 003 T116; R19, FR-042).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { Card } from "../../components/Card";
 import { PageHeader } from "../../components/PageHeader";
 import { StateView } from "../../components/StateView";
 import { ApiError } from "../../lib/api";
@@ -132,7 +133,7 @@ export function BenchmarkPage() {
     runsState.status === "ready" ? Math.max(1, Math.ceil(runsState.data.total / RUNS_PAGE_SIZE)) : 1;
 
   return (
-    <section className="page">
+    <section className="mx-auto max-w-[1120px]">
       <PageHeader
         title="Benchmark Pengembangan"
         description="Uji retrieval dan standardisasi KBLI pada split pengembangan. Semua run simulasi/sintetis bukan hasil penelitian dan tidak menetapkan model pemenang."
@@ -147,11 +148,16 @@ export function BenchmarkPage() {
 
       {pageState.status === "ready" ? (
         <>
-          <section className="card benchmark-section" aria-labelledby="env-heading">
+          <Card
+            as="section"
+            padding="compact"
+            className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+            aria-labelledby="env-heading"
+          >
             <h2 id="env-heading">Status Lingkungan</h2>
-            <div className="benchmark-env-grid">
+            <div className="grid grid-cols-1 gap-x-5 gap-y-3 min-[720px]:grid-cols-3">
               <div>
-                <p className="summary-label">Mode &amp; Vektor</p>
+                <p className="font-semibold text-muted">Mode &amp; Vektor</p>
                 <p>
                   Mode: <strong>{pageState.data.options.mode}</strong> · Backend vektor:{" "}
                   <strong>{pageState.data.options.vector_backend ?? "tidak diketahui"}</strong>
@@ -164,8 +170,8 @@ export function BenchmarkPage() {
                 </p>
               </div>
               <div>
-                <p className="summary-label">Adapter Model</p>
-                <ul className="benchmark-status-list">
+                <p className="font-semibold text-muted">Adapter Model</p>
+                <ul className="mt-1 mb-0 list-disc pl-[1.125rem]">
                   {pageState.data.options.adapters.map((a) => (
                     <li key={a.kind}>
                       <span>{a.kind}</span>:{" "}
@@ -176,8 +182,8 @@ export function BenchmarkPage() {
                 </ul>
               </div>
               <div>
-                <p className="summary-label">Aturan Dinas (KBLI)</p>
-                <ul className="benchmark-status-list">
+                <p className="font-semibold text-muted">Aturan Dinas (KBLI)</p>
+                <ul className="mt-1 mb-0 list-disc pl-[1.125rem]">
                   {pageState.data.options.dinas_rules.map((r) => (
                     <li key={r.kind}>
                       <span>{DINAS_RULE_LABELS[r.kind] ?? r.kind}</span>:{" "}
@@ -187,7 +193,7 @@ export function BenchmarkPage() {
                 </ul>
               </div>
             </div>
-          </section>
+          </Card>
 
           <ManifestPanel
             available={pageState.data.available}
@@ -208,8 +214,13 @@ export function BenchmarkPage() {
         </>
       ) : null}
 
-      <section className="card benchmark-section" aria-labelledby="runs-heading">
-        <div className="benchmark-section-head">
+      <Card
+        as="section"
+        padding="compact"
+        className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+        aria-labelledby="runs-heading"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 [&>h2]:mb-0">
           <h2 id="runs-heading">Daftar Run Benchmark</h2>
           {hasActiveRun ? <p className="field-hint">Memperbarui status otomatis setiap 3 detik…</p> : null}
         </div>
@@ -247,7 +258,7 @@ export function BenchmarkPage() {
                           <Link to={`/benchmark/${run.id}`}>
                             {run.conditions.join(" + ")} · {run.mode}
                           </Link>
-                          {simText ? <span className="simulasi-label benchmark-sim-badge">{simText}</span> : null}
+                          {simText ? <span className="simulasi-label mt-1 inline-block">{simText}</span> : null}
                         </td>
                         <td data-label="Status">
                           <span className={`benchmark-status benchmark-status-${run.status.toLowerCase()}`}>
@@ -296,7 +307,7 @@ export function BenchmarkPage() {
             ) : null}
           </>
         ) : null}
-      </section>
+      </Card>
     </section>
   );
 }

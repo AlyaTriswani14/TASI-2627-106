@@ -118,7 +118,7 @@ export function ImportPreviewPage() {
   if (load.status === "loading") return <StateView state="loading" message="Memuat impor…" />;
   if (load.status === "error") {
     return (
-      <section className="page">
+      <section className="mx-auto max-w-[1120px]">
         <PageHeader title="Impor data" back={back} />
         <StateView state="error" message={load.message} onRetry={fetchBatch} />
       </section>
@@ -131,7 +131,7 @@ export function ImportPreviewPage() {
   const totalPages = rows ? Math.max(1, Math.ceil(rows.total / PAGE_SIZE)) : 1;
 
   return (
-    <section className="page">
+    <section className="mx-auto max-w-[1120px]">
       <PageHeader
         title={batch.file_name ?? "Impor data"}
         back={back}
@@ -179,7 +179,7 @@ export function ImportPreviewPage() {
             Batalkan impor ini? Berkas sumber dan seluruh baris pratinjau beserta koreksinya akan dihapus. Tindakan ini
             tidak dapat dibatalkan.
           </p>
-          <div className="form-actions">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="button-danger" onClick={cancelImport} disabled={cancelling}>
               {cancelling ? "Membatalkan…" : "Ya, batalkan impor"}
             </button>
@@ -233,7 +233,10 @@ export function ImportPreviewPage() {
 
       {batch.status === "PRATINJAU" || batch.status === "DIKONFIRMASI" ? (
         <>
-          <dl className="card import-summary" aria-label="Ringkasan pratinjau">
+          <dl
+            className="card mt-0 mb-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 px-5 py-4 [&_dt]:text-sm [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-2xl [&_dd]:font-bold"
+            aria-label="Ringkasan pratinjau"
+          >
             {summaryItems(batch.summary).map((item) => (
               <div key={item.key}>
                 <dt>{item.label}</dt>
@@ -271,7 +274,7 @@ export function ImportPreviewPage() {
           {rows && rows.items.length === 0 ? <StateView state="empty" message="Tidak ada baris dengan status ini." /> : null}
           {rows && rows.items.length > 0 ? (
             <>
-              <div className="table-wrap">
+              <div className="table-wrap table-wrap-sticky">
                 <table className="data-table">
                   <caption className="visually-hidden">Baris pratinjau, halaman {page}</caption>
                   <thead>
@@ -388,7 +391,7 @@ export function ImportPreviewPage() {
       {load.batch.events.length > 0 ? (
         <section className="card detail-section" aria-labelledby="judul-kejadian-batch">
           <h2 id="judul-kejadian-batch">Riwayat batch</h2>
-          <ol className="event-list">
+          <ol className="event-list m-0 grid list-disc gap-1.5 px-5 py-3.5 pl-8">
             {load.batch.events.map((event, index) => (
               <li key={`${event.action}-${index}`}>
                 <strong>{event.action_label}</strong> · {event.actor.display_name} · {formatWib(event.occurred_at)}

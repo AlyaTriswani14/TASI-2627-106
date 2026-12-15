@@ -6,29 +6,35 @@ import { scaleCompactText, scaleRuleText, scaleSummaryLines, type ScaleResult } 
 interface Props {
   scale: ScaleResult | null;
   compact?: boolean;
+  stacked?: boolean;
 }
 
-export function ScaleSummary({ scale, compact = false }: Props) {
+export function ScaleSummary({ scale, compact = false, stacked = false }: Props) {
   if (compact) {
-    return <span className="scale-compact">{scaleCompactText(scale)}</span>;
+    return <span className="text-sm">{scaleCompactText(scale)}</span>;
   }
   if (!scale) {
-    return <p className="muted">Skala belum dihitung untuk usaha ini.</p>;
+    return <p className="m-0 px-3.5 py-2.5 text-muted">Skala belum dihitung untuk usaha ini.</p>;
   }
   return (
     <div className="scale-summary">
-      <dl className="detail-list">
+      <dl className="m-0 bg-surface">
         {scaleSummaryLines(scale).map((line) => (
-          <div key={line.label} className="detail-row">
-            <dt>{line.label}</dt>
-            <dd>{line.text}</dd>
+          <div
+            key={line.label}
+            className={`grid grid-cols-1 gap-0.5 border-b border-line-soft px-3.5 py-2 last:border-b-0 ${
+              stacked ? "" : "md:grid-cols-[14rem_1fr]"
+            }`}
+          >
+            <dt className="text-sm text-muted">{line.label}</dt>
+            <dd className="m-0 text-sm font-medium text-ink [overflow-wrap:anywhere]">{line.text}</dd>
           </div>
         ))}
       </dl>
-      <p className="muted scale-rule">
+      <p className="scale-rule text-muted">
         {scaleRuleText(scale)}. Skala tunggal belum ditetapkan (menunggu keputusan dinas).
       </p>
-      <p className="muted scale-note">{scale.note}</p>
+      <p className="scale-note text-muted">{scale.note}</p>
     </div>
   );
 }

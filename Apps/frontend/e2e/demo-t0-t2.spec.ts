@@ -22,9 +22,29 @@ test("alur demo T0-T2: operator A tambah/validasi/ubah/status/audit dan isolasi 
   await expect(page).toHaveURL(/\/umkm$/);
   await expect(page.getByRole("heading", { name: "Daftar usaha" })).toBeVisible();
   await expect(page.locator("tbody tr").first()).toBeVisible();
-  await expect(page.locator("tbody")).toContainText("Desa Contoh A");
-  await expect(page.locator("tbody")).not.toContainText("Desa Contoh B");
+  await expect(page.locator("tbody")).toContainText("Hutanamora");
+  await expect(page.locator("tbody")).not.toContainText("Sintong Marnipi");
   await expect(page.locator("tbody tr").first()).toContainText("Simulasi — belum distandardisasi");
+
+  // Buka pop-up Detail ringkas untuk melihat Revisi dan Verifikasi terakhir,
+  // sekaligus uji focus trap Tab/Shift+Tab, penutupan Escape, & pemulihan fokus pemicu.
+  const detailTrigger = page.locator("tbody tr").first().getByRole("button", { name: /detail/i });
+  await detailTrigger.click();
+  const detailPopup = page.getByRole("dialog");
+  await expect(detailPopup).toBeVisible();
+  await expect(detailPopup).toContainText("Revisi");
+  await expect(detailPopup).toContainText("Verifikasi terakhir");
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("Tab");
+    await expect(detailPopup.locator(":focus")).toHaveCount(1);
+  }
+  for (let i = 0; i < 2; i += 1) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(detailPopup.locator(":focus")).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(detailPopup).toBeHidden();
+  await expect(detailTrigger).toBeFocused();
 
   // 2. Tambah usaha -> modal "2,5 jt" ditolak di dekat isian -> perbaiki ke 2500000 -> simpan.
   await page.getByRole("link", { name: /Tambah usaha/ }).click();

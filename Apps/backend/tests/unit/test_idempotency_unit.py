@@ -14,8 +14,8 @@ from app.services.idempotency import execute_idempotent, lookup_key, request_has
 
 def _sample_input(**overrides) -> BusinessInput:
     data = {
-        "district_code": "99.99.01",
-        "village_code": "99.99.01.2001",
+        "district_code": "12.12.01",
+        "village_code": "12.12.01.2003",
         "owner_name": "Pengusaha Uji",
         "nik": "0999010101900001",
         "capital_idr": 1_000_000,
@@ -122,7 +122,7 @@ def test_execute_idempotent_replays_and_does_not_lock_on_error() -> None:
     def succeed() -> Business:
         nonlocal calls
         calls += 1
-        return Business(id=created_id, district_code="99.99.01", village_code="99.99.01.2001")
+        return Business(id=created_id, district_code="12.12.01", village_code="12.12.01.2003")
 
     first = execute_idempotent(
         db,  # type: ignore[arg-type]
@@ -170,7 +170,7 @@ def test_execute_idempotent_handles_concurrent_winner() -> None:
         digest=digest,
         response_status=201,
         action=lambda: Business(
-            id=uuid.uuid4(), district_code="99.99.01", village_code="99.99.01.2001"
+            id=uuid.uuid4(), district_code="12.12.01", village_code="12.12.01.2003"
         ),
     )
     assert res == (winner_id, 201)

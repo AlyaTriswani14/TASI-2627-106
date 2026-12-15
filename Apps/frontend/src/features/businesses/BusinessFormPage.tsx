@@ -6,9 +6,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/ToastProvider";
+import { Card } from "../../components/Card";
 import { Field } from "../../components/Field";
+import { IconMenuBook, IconSparkles } from "../../components/NavIcons";
 import { PageHeader } from "../../components/PageHeader";
 import { ScaleSummary } from "../../components/ScaleSummary";
+import { SimulasiLabel } from "../../components/SimulasiLabel";
 import { useScalePreview } from "../../components/useScalePreview";
 import { StateView } from "../../components/StateView";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -426,7 +429,7 @@ function BusinessForm({
         {label}
         <span className="field-required"> (boleh lebih dari satu{required.has(field) ? ", wajib" : ""})</span>
       </legend>
-      <div className="checkbox-group">
+      <div className="grid gap-0.5 md:grid-cols-2">
         {items.map((o) => (
           <label key={o.code} className="checkbox">
             <input type="checkbox" checked={values[field].includes(o.code)} onChange={() => toggle(field, o.code)} />
@@ -449,7 +452,7 @@ function BusinessForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="business-form page-narrow">
+    <form onSubmit={handleSubmit} noValidate className="page">
       <PageHeader
         title={business ? "Ubah data usaha" : "Tambah usaha"}
         back={{ to: backTo, label: business ? "Kembali ke detail usaha" : "Kembali ke daftar usaha" }}
@@ -466,7 +469,12 @@ function BusinessForm({
       />
 
       {failure ? (
-        <div className="alert alert-error error-summary" role="alert" tabIndex={-1} ref={summaryRef}>
+        <div
+          className="alert alert-error [&_h2]:mt-0 [&_h2]:mb-1 [&_h2]:text-base [&_ul]:mt-1 [&_ul]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_a]:font-semibold [&_a]:text-danger"
+          role="alert"
+          tabIndex={-1}
+          ref={summaryRef}
+        >
           <h2>{failure.message}</h2>
           {Object.keys(errors).length > 0 ? (
             <ul>
@@ -492,212 +500,262 @@ function BusinessForm({
         </div>
       ) : null}
 
-      {group(
-        "Wilayah",
-        <>
-          <Field id="district" label="Kecamatan" required hint="Terkunci pada penugasan Anda.">
-            <input id="district" type="text" value={districtLabel} readOnly disabled />
-          </Field>
-          <Field id="village_code" label="Desa" required error={errors.village_code ?? errors.district_code}>
-            <input
-              id="village_code"
-              type="text"
-              value={villageLabel}
-              readOnly
-              disabled
-              aria-invalid={errors.village_code || errors.district_code ? true : undefined}
-              aria-describedby={errors.village_code || errors.district_code ? "village_code-error" : undefined}
-            />
-          </Field>
-        </>,
-      )}
-
-      {group(
-        "Identitas pengusaha",
-        <>
-          {text("owner_name", "Nama pengusaha")}
-          {numeric("nik", "NIK", "16 digit angka.")}
-          {numeric("phone", "Nomor telepon", "Angka, boleh diawali +.")}
-          {text("address", "Alamat", true)}
-        </>,
-      )}
-
-      {group(
-        "Usaha",
-        <>
-          {text("business_name", "Nama usaha")}
-          {text(
-            "business_type_raw",
-            "Jenis usaha",
-            false,
-            "Tulis sesuai keterangan pelaku usaha.",
-            "Mis. Warung sembako, tenun ulos, bengkel motor, penjahit",
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          {group(
+            "Wilayah",
+            <>
+              <Field id="district" label="Kecamatan" required hint="Terkunci pada penugasan Anda.">
+                <input id="district" type="text" value={districtLabel} readOnly disabled />
+              </Field>
+              <Field id="village_code" label="Desa" required error={errors.village_code ?? errors.district_code}>
+                <input
+                  id="village_code"
+                  type="text"
+                  value={villageLabel}
+                  readOnly
+                  disabled
+                  aria-invalid={errors.village_code || errors.district_code ? true : undefined}
+                  aria-describedby={errors.village_code || errors.district_code ? "village_code-error" : undefined}
+                />
+              </Field>
+            </>,
           )}
-          {text("main_product_description", "Deskripsi produk utama", true)}
-          {numeric("years_operating", "Lama usaha (tahun)", "Bilangan bulat, mis. 3.")}
-        </>,
-      )}
 
-      {group(
-        "Ekonomi",
-        <>
-          {numeric("capital_idr", "Modal (rupiah penuh, bukan omzet)", "Angka tanpa titik, mis. 2500000. Boleh 0.")}
-          <Field
-            id="annual_sales_band"
-            label="Kisaran penjualan tahunan"
-            required={required.has("annual_sales_band")}
-            error={errors.annual_sales_band}
-          >
-            <select
-              id="annual_sales_band"
-              value={values.annual_sales_band}
-              onChange={(e) => update("annual_sales_band", e.target.value)}
-              {...invalid("annual_sales_band")}
-            >
-              <option value="">— belum diisi —</option>
-              {options.annual_sales_bands.map((o) => (
-                <option key={o.code} value={o.code}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="scale-preview" aria-live="polite">
-            <p className="field-label">Pratinjau skala usaha (dihitung server, belum disimpan)</p>
-            {scalePreview.status === "ready" ? <ScaleSummary scale={scalePreview.scale} /> : null}
-            {scalePreview.status === "loading" || scalePreview.status === "idle" ? (
-              <p className="muted">Menghitung pratinjau skala…</p>
-            ) : null}
-            {scalePreview.status === "error" ? (
-              <p className="muted">
-                Pratinjau skala tidak tersedia saat ini. Data tetap dapat disimpan; skala dihitung saat menyimpan.
+          {group(
+            "Identitas pengusaha",
+            <>
+              {text("owner_name", "Nama pengusaha")}
+              {numeric("nik", "NIK", "16 digit angka.")}
+              {numeric("phone", "Nomor telepon", "Angka, boleh diawali +.")}
+              {text("address", "Alamat", true)}
+            </>,
+          )}
+
+          {group(
+            "Usaha",
+            <>
+              {text("business_name", "Nama usaha")}
+              {text(
+                "business_type_raw",
+                "Jenis usaha",
+                false,
+                "Tulis sesuai keterangan pelaku usaha.",
+                "Mis. Warung sembako, tenun ulos, bengkel motor, penjahit",
+              )}
+              {text("main_product_description", "Deskripsi produk utama", true)}
+              {numeric("years_operating", "Lama usaha (tahun)", "Bilangan bulat, mis. 3.")}
+            </>,
+          )}
+
+          {group(
+            "Ekonomi",
+            <>
+              {numeric("capital_idr", "Modal (rupiah penuh, bukan omzet)", "Angka tanpa titik, mis. 2500000. Boleh 0.")}
+              <Field
+                id="annual_sales_band"
+                label="Kisaran penjualan tahunan"
+                required={required.has("annual_sales_band")}
+                error={errors.annual_sales_band}
+              >
+                <select
+                  id="annual_sales_band"
+                  value={values.annual_sales_band}
+                  onChange={(e) => update("annual_sales_band", e.target.value)}
+                  {...invalid("annual_sales_band")}
+                >
+                  <option value="">— belum diisi —</option>
+                  {options.annual_sales_bands.map((o) => (
+                    <option key={o.code} value={o.code}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </>,
+          )}
+
+          {group(
+            "Legalitas",
+            <>
+              {yesNo("has_nib", "Memiliki NIB")}
+              {numeric("nib", "Nomor NIB", "13 digit angka; boleh dikosongkan.")}
+              {yesNo("has_pirt", "Memiliki PIRT")}
+              {yesNo("has_halal", "Memiliki sertifikat halal")}
+            </>,
+          )}
+
+          {group(
+            "Pemasaran dan pembinaan",
+            <>
+              {checkboxes("marketing_channels", "Saluran pemasaran", options.marketing_channels)}
+              {checkboxes("training_history", "Riwayat pelatihan", options.training_history)}
+            </>,
+          )}
+
+          {group(
+            "Status operasional",
+            <p className="muted">
+              {business
+                ? `${STATUS_LABELS[business.operational_status]}. Ubah lewat tombol "Ubah status" di halaman detail.`
+                : "Aktif (usaha baru)."}
+            </p>,
+          )}
+
+          {business
+            ? group(
+                "Alasan perubahan",
+                <Field id="change_reason" label="Alasan perubahan (opsional)" error={errors.change_reason}>
+                  <select
+                    id="change_reason"
+                    value={changeReason}
+                    onChange={(e) => {
+                      keyRef.current = null;
+                      setChangeReason(e.target.value);
+                    }}
+                    {...invalid("change_reason")}
+                  >
+                    <option value="">— tanpa alasan —</option>
+                    {options.change_reasons.map((o) => (
+                      <option key={o.code} value={o.code}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>,
+              )
+            : null}
+
+          {duplicatePrompt ? (
+            <DuplicateWarning
+              message={duplicatePrompt.message}
+              candidates={duplicatePrompt.candidates}
+              submitting={submitting}
+              serverError={duplicateError}
+              onCancel={() => {
+                setDuplicatePrompt(null);
+                setDuplicateError(null);
+              }}
+              onContinue={(explanation) =>
+                void submitForm({
+                  candidate_ids: duplicatePrompt.candidates.map((c) => c.id),
+                  explanation,
+                })
+              }
+            />
+          ) : null}
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:col-span-5">
+          <Card padding="compact" aria-live="polite">
+            <h2 className="mt-0 mb-2 font-headline text-base font-semibold text-ink">
+              Pratinjau skala usaha
+            </h2>
+            <p className="mt-0 mb-2 text-xs text-muted">
+              Dihitung oleh server menurut aturan PP 7/2021 (belum disimpan).
+            </p>
+            <div className="rounded-[var(--radius-control)] border border-line-soft bg-surface-low p-3">
+              {scalePreview.status === "ready" ? <ScaleSummary scale={scalePreview.scale} stacked /> : null}
+              {scalePreview.status === "loading" || scalePreview.status === "idle" ? (
+                <p className="muted m-0 text-sm">Menghitung pratinjau skala…</p>
+              ) : null}
+              {scalePreview.status === "error" ? (
+                <p className="muted m-0 text-sm">
+                  Pratinjau skala tidak tersedia saat ini. Data tetap dapat disimpan; skala dihitung saat menyimpan.
+                </p>
+              ) : null}
+            </div>
+          </Card>
+
+          <Card padding="compact" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="m-0 font-headline text-base font-semibold text-ink">
+                Pengenalan KBLI 2025
+              </h2>
+              <SimulasiLabel />
+            </div>
+            <div className="grid gap-2 rounded-[var(--radius-control)] border border-line-soft bg-canvas p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">Kode KBLI Disarankan</span>
+                <span className="font-mono font-semibold text-subtle">—</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">Skor Konsistensi (5 sampel)</span>
+                <span className="font-mono font-semibold text-subtle">— / 5</span>
+              </div>
+              <p className="m-0 border-t border-line-soft pt-2 leading-relaxed text-muted">
+                Backend standardisasi otomatis (<code className="font-mono">/api/businesses/&#123;id&#125;/standardizations</code>) diterapkan pada Tahap T5. Anda tetap dapat menyimpan data usaha sekarang dan melihat rujukan KBLI resmi.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button type="button" className="w-full gap-2 text-sm" disabled>
+                <IconSparkles className="h-4 w-4" />
+                <span>Kenali KBLI Otomatis (Menunggu T5)</span>
+              </button>
+              <Link className="button-secondary w-full gap-2 text-sm" to="/referensi/kbli" target="_blank" rel="noreferrer">
+                <IconMenuBook className="h-4 w-4" />
+                <span>Buka Penjelajah KBLI 2025</span>
+              </Link>
+            </div>
+          </Card>
+
+          <Card padding="compact" className="grid gap-3" role="status" aria-live="polite">
+            <div>
+              <h2 className="mt-0 mb-1 font-headline text-base font-semibold text-ink">
+                Penyimpanan &amp; draf
+              </h2>
+              <p className="muted m-0 text-xs leading-relaxed">
+                {!draft.online
+                  ? "Koneksi terputus — simpan draf dijeda; isian tetap di halaman ini."
+                  : draft.saving
+                    ? "Menyimpan draf…"
+                    : draft.savedAt
+                      ? `Draf tersimpan pada ${formatWib(draft.savedAt)} (revisi ${draft.draftRevision ?? 1}).`
+                      : "Draf belum disimpan."}
+              </p>
+            </div>
+            {draft.error ? (
+              <p className="field-error" role="alert">
+                {draft.error}{" "}
+                {draft.conflict ? <Link to="/draf">Buka daftar draf</Link> : null}
               </p>
             ) : null}
-          </div>
-        </>,
-      )}
-
-      {group(
-        "Legalitas",
-        <>
-          {yesNo("has_nib", "Memiliki NIB")}
-          {numeric("nib", "Nomor NIB", "13 digit angka; boleh dikosongkan.")}
-          {yesNo("has_pirt", "Memiliki PIRT")}
-          {yesNo("has_halal", "Memiliki sertifikat halal")}
-        </>,
-      )}
-
-      {group(
-        "Pemasaran dan pembinaan",
-        <>
-          {checkboxes("marketing_channels", "Saluran pemasaran", options.marketing_channels)}
-          {checkboxes("training_history", "Riwayat pelatihan", options.training_history)}
-        </>,
-      )}
-
-      {group(
-        "Status operasional",
-        <p className="muted">
-          {business
-            ? `${STATUS_LABELS[business.operational_status]}. Ubah lewat tombol "Ubah status" di halaman detail.`
-            : "Aktif (usaha baru)."}
-        </p>,
-      )}
-
-      {business
-        ? group(
-            "Alasan perubahan",
-            <Field id="change_reason" label="Alasan perubahan (opsional)" error={errors.change_reason}>
-              <select
-                id="change_reason"
-                value={changeReason}
-                onChange={(e) => {
-                  keyRef.current = null;
-                  setChangeReason(e.target.value);
-                }}
-                {...invalid("change_reason")}
-              >
-                <option value="">— tanpa alasan —</option>
-                {options.change_reasons.map((o) => (
-                  <option key={o.code} value={o.code}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </Field>,
-          )
-        : null}
-
-      {duplicatePrompt ? (
-        <DuplicateWarning
-          message={duplicatePrompt.message}
-          candidates={duplicatePrompt.candidates}
-          submitting={submitting}
-          serverError={duplicateError}
-          onCancel={() => {
-            setDuplicatePrompt(null);
-            setDuplicateError(null);
-          }}
-          onContinue={(explanation) =>
-            void submitForm({
-              candidate_ids: duplicatePrompt.candidates.map((c) => c.id),
-              explanation,
-            })
-          }
-        />
-      ) : null}
-
-      <div className="draft-status card" role="status" aria-live="polite">
-        <div className="draft-status-row">
-          <span className="muted">
-            {!draft.online
-              ? "Koneksi terputus — simpan draf dijeda; isian tetap di halaman ini."
-              : draft.saving
-                ? "Menyimpan draf…"
-                : draft.savedAt
-                  ? `Draf tersimpan pada ${formatWib(draft.savedAt)} (revisi ${draft.draftRevision ?? 1}).`
-                  : "Draf belum disimpan."}
-          </span>
-          <button
-            type="button"
-            className="button-secondary"
-            disabled={!draft.online || draft.saving || draft.conflict || submitting}
-            onClick={() => {
-              void draft.saveDraft().then((ok) => {
-                if (ok) showToast("Draf berhasil disimpan.", "success");
-              });
-            }}
-          >
-            {draft.saving ? "Menyimpan draf…" : "Simpan draf"}
-          </button>
-        </div>
-        {draft.error ? (
-          <p className="field-error" role="alert">
-            {draft.error}{" "}
-            {draft.conflict ? <Link to="/draf">Buka daftar draf</Link> : null}
-          </p>
-        ) : null}
-        {draft.warnings.length > 0 ? (
-          <div className="notice-warning draft-warnings">
-            <strong>Peringatan draf (tidak menghalangi simpan draf):</strong>
-            <ul>
-              {draft.warnings.map((w) => (
-                <li key={w.field}>
-                  {FIELD_LABELS[w.field] ?? w.field}: {w.message}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="actions form-actions card">
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Menyimpan…" : "Simpan data"}
-        </button>
-        <Link className="button-secondary" to={backTo}>
-          Batal
-        </Link>
+            {draft.warnings.length > 0 ? (
+              <div className="notice-warning [&_ul]:mt-1 [&_ul]:mb-0 [&_ul]:list-disc [&_ul]:pl-5">
+                <strong>Peringatan draf (tidak menghalangi simpan draf):</strong>
+                <ul>
+                  {draft.warnings.map((w) => (
+                    <li key={w.field}>
+                      {FIELD_LABELS[w.field] ?? w.field}: {w.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
+              <button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? "Menyimpan…" : "Simpan data"}
+              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  className="button-secondary text-sm"
+                  disabled={!draft.online || draft.saving || draft.conflict || submitting}
+                  onClick={() => {
+                    void draft.saveDraft().then((ok) => {
+                      if (ok) showToast("Draf berhasil disimpan.", "success");
+                    });
+                  }}
+                >
+                  {draft.saving ? "Menyimpan…" : "Simpan draf"}
+                </button>
+                <Link className="button-secondary text-sm" to={backTo}>
+                  Batal
+                </Link>
+              </div>
+            </div>
+          </Card>
+        </aside>
       </div>
     </form>
   );

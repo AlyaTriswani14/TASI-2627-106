@@ -55,7 +55,7 @@ def test_meta_demo_lists_accounts_without_passwords(
     assert body["region_reference"] == {"version_label": "uji-contoh", "is_example": True}
     accounts = {a["username"]: a for a in body["demo_accounts"]}
     assert accounts["uji.operator.a"] == {
-        "username": "uji.operator.a", "role": "OPERATOR_DESA", "village_name": "Desa Uji A",
+        "username": "uji.operator.a", "role": "OPERATOR_DESA", "village_name": "Hutanamora",
     }
     assert accounts["uji.staf"]["village_name"] is None
     raw = response.text

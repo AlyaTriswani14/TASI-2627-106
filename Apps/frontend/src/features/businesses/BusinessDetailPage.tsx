@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useToast } from "../../app/ToastProvider";
+import { Card } from "../../components/Card";
 import { PageHeader } from "../../components/PageHeader";
 import { ScaleSummary } from "../../components/ScaleSummary";
 import { SimulasiLabel } from "../../components/SimulasiLabel";
@@ -48,45 +49,47 @@ function ImportSourcePanel({ business, onUnauthenticated }: { business: Business
   return (
     <section className="card detail-section" aria-labelledby="judul-nilai-sumber">
       <h2 id="judul-nilai-sumber">Nilai sumber impor</h2>
-      {error ? <p className="alert alert-error">{error}</p> : null}
-      {!source && !error ? <p className="muted">Memuat nilai sumber…</p> : null}
+      {error ? <p className="alert alert-error m-3.5">{error}</p> : null}
+      {!source && !error ? <p className="m-0 px-3.5 py-2.5 text-sm text-muted">Memuat nilai sumber…</p> : null}
       {source ? (
         <>
-          <p className="muted">
+          <p className="m-0 px-3.5 py-2.5 text-sm text-muted">
             Sheet {source.sheet_name ?? "—"}, baris {source.row_number}. Nilai sumber tidak pernah diubah; nilai terkini
             dapat berbeda setelah koreksi pratinjau atau perubahan oleh operator.
           </p>
-          <div className="table-wrap">
-            <table className="data-table">
-              <caption className="visually-hidden">Nilai sumber dan nilai terkini per atribut</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Atribut</th>
-                  <th scope="col">Nilai sumber</th>
-                  <th scope="col">Nilai terkini</th>
-                  <th scope="col">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {importSourceRows(source, business).map((row) => (
-                  <tr key={row.attribute}>
-                    <td data-label="Atribut" className="cell-primary">
-                      {row.label}
-                      <span className="cell-sub">Kolom {row.column}</span>
-                    </td>
-                    <td data-label="Nilai sumber">{row.sourceText ?? "—"}</td>
-                    <td data-label="Nilai terkini" className={row.differs ? "source-differs" : undefined}>
-                      {row.currentText ?? "—"}
-                    </td>
-                    <td data-label="Keterangan">
-                      {[row.corrected ? "Dikoreksi saat pratinjau" : null, row.differs ? "Berbeda dari sumber" : null]
-                        .filter(Boolean)
-                        .join("; ") || "—"}
-                    </td>
+          <div className="p-3.5 pt-0">
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption className="visually-hidden">Nilai sumber dan nilai terkini per atribut</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Atribut</th>
+                    <th scope="col">Nilai sumber</th>
+                    <th scope="col">Nilai terkini</th>
+                    <th scope="col">Keterangan</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {importSourceRows(source, business).map((row) => (
+                    <tr key={row.attribute}>
+                      <td data-label="Atribut" className="cell-primary">
+                        {row.label}
+                        <span className="cell-sub">Kolom {row.column}</span>
+                      </td>
+                      <td data-label="Nilai sumber">{row.sourceText ?? "—"}</td>
+                      <td data-label="Nilai terkini" className={row.differs ? "font-semibold text-ink" : undefined}>
+                        {row.currentText ?? "—"}
+                      </td>
+                      <td data-label="Keterangan">
+                        {[row.corrected ? "Dikoreksi saat pratinjau" : null, row.differs ? "Berbeda dari sumber" : null]
+                          .filter(Boolean)
+                          .join("; ") || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       ) : null}
@@ -96,9 +99,9 @@ function ImportSourcePanel({ business, onUnauthenticated }: { business: Business
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="detail-row">
-      <dt>{label}</dt>
-      <dd>{children ?? "—"}</dd>
+    <div className="grid grid-cols-1 gap-0.5 border-b border-line-soft px-3.5 py-2 last:border-b-0 md:grid-cols-[14rem_1fr]">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="m-0 [overflow-wrap:anywhere]">{children ?? "—"}</dd>
     </div>
   );
 }
@@ -140,7 +143,7 @@ export function BusinessDetailPage() {
   if (load.status === "loading") return <StateView state="loading" message="Memuat data usaha…" />;
   if (load.status === "error") {
     return (
-      <section className="page-narrow">
+      <section className="mx-auto max-w-[760px]">
         <PageHeader title="Detail usaha" back={back} />
         <StateView state="error" message={load.message} />
       </section>
@@ -155,7 +158,7 @@ export function BusinessDetailPage() {
     codes.length === 0 ? "—" : codes.map((c) => (options ? optionLabel(options[key], c) : c)).join(", ");
 
   return (
-    <section className="page-narrow">
+    <section className="mx-auto max-w-[760px]">
       <PageHeader
         title={b.business_name ?? "(tanpa nama usaha)"}
         back={back}
@@ -193,17 +196,17 @@ export function BusinessDetailPage() {
         />
       ) : null}
 
-      <div className="card summary-card">
-        <div className="summary-status">
-          <span className="summary-label">Status operasional</span>
-          <span className={`status-badge status-badge-large status-${b.operational_status.toLowerCase()}`}>
+      <Card padding="compact" className="mb-4 grid gap-3 border-l-[5px] border-l-brand">
+        <div className="summary-status flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="font-semibold text-muted">Status operasional</span>
+          <span className={`status-badge px-3.5 py-1 text-base status-${b.operational_status.toLowerCase()}`}>
             {STATUS_LABELS[b.operational_status]}
           </span>
           {b.import && b.last_verified_at === null ? (
-            <span className="muted">Status bawaan saat impor, belum diverifikasi</span>
+            <span className="text-muted">Status bawaan saat impor, belum diverifikasi</span>
           ) : null}
         </div>
-        <dl className="summary-facts">
+        <dl className="summary-facts m-0 grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2 [&_dt]:text-[0.8125rem] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:font-semibold">
           <div>
             <dt>Revisi</dt>
             <dd>{b.revision}</dd>
@@ -226,20 +229,20 @@ export function BusinessDetailPage() {
             </dd>
           </div>
         </dl>
-        <Link to={`/umkm/${b.id}/riwayat`}>Lihat riwayat perubahan</Link>
-      </div>
+        <Link className="print:hidden" to={`/umkm/${b.id}/riwayat`}>Lihat riwayat perubahan</Link>
+      </Card>
 
       {b.import ? (
         <section className="card detail-section" aria-labelledby="judul-asal-impor">
           <h2 id="judul-asal-impor">Asal impor</h2>
           {b.import.incomplete ? (
-            <p className="notice-warning">
+            <p className="notice-warning mx-3.5 my-2.5">
               {isOperator
                 ? "Data impor belum lengkap: ada atribut wajib yang kosong. Lengkapi lewat tombol Ubah data."
                 : "Data impor belum lengkap: ada atribut wajib yang kosong (dilengkapi oleh operator desa)."}
             </p>
           ) : null}
-          <dl className="detail-list">
+          <dl className="m-0 bg-surface">
             <Row label="Diimpor">{formatWib(b.import.imported_at)}</Row>
             <Row label="Nomor baris sumber">{b.import.row_number}</Row>
             {visibility.showBatchDetails ? (
@@ -254,14 +257,14 @@ export function BusinessDetailPage() {
             ) : null}
           </dl>
           {b.import.findings.length > 0 ? (
-            <>
-              <h3>Temuan kualitas saat impor</h3>
-              <ul className="finding-list">
+            <div className="border-t border-line-soft px-3.5 pb-3 pt-2.5">
+              <h3 className="mt-0 mb-1.5 text-[0.9375rem]">Temuan kualitas saat impor</h3>
+              <ul className="finding-list m-0 list-disc pl-5">
                 {b.import.findings.map((f) => (
                   <li key={`${f.field}-${f.code}`}>{f.message}</li>
                 ))}
               </ul>
-            </>
+            </div>
           ) : null}
         </section>
       ) : null}
@@ -270,7 +273,7 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Wilayah</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Kecamatan">{b.district_name}</Row>
           <Row label="Desa">{b.village_name}</Row>
         </dl>
@@ -278,7 +281,7 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Identitas pengusaha</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Nama pengusaha">{b.owner_name}</Row>
           <Row label="NIK">{b.nik}</Row>
           <Row label="Telepon">{b.phone}</Row>
@@ -288,7 +291,7 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Usaha</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Nama usaha">{b.business_name}</Row>
           <Row label="Jenis usaha (teks asli)">{b.business_type_raw}</Row>
           <Row label="Deskripsi produk utama">{b.main_product_description}</Row>
@@ -298,7 +301,7 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Ekonomi</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Modal (bukan omzet)">{formatRupiah(b.capital_idr)}</Row>
           {b.capital_origin ? (
             <Row label="Asal modal">{CAPITAL_ORIGIN_LABELS[b.capital_origin] ?? b.capital_origin}</Row>
@@ -315,7 +318,7 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Legalitas</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Memiliki NIB">{formatYesNo(b.has_nib)}</Row>
           <Row label="Nomor NIB">{b.nib}</Row>
           <Row label="Memiliki PIRT">{formatYesNo(b.has_pirt)}</Row>
@@ -325,13 +328,13 @@ export function BusinessDetailPage() {
 
       <section className="card detail-section">
         <h2>Pemasaran dan pembinaan</h2>
-        <dl className="detail-list">
+        <dl className="m-0 bg-surface">
           <Row label="Saluran pemasaran">{labels("marketing_channels", b.marketing_channels)}</Row>
           <Row label="Riwayat pelatihan">{labels("training_history", b.training_history)}</Row>
         </dl>
       </section>
 
-      <p className="card detail-footnote muted">
+      <p className="card mt-3.5 mb-0 px-3.5 py-2.5 text-sm text-muted">
         Dicatat {formatWib(b.created_at)}; terakhir diubah {formatWib(b.updated_at)}.
       </p>
     </section>

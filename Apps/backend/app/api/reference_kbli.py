@@ -1,8 +1,8 @@
-"""Referensi KBLI 2025 (fitur 003; kontrak §2, §4).
+"""Referensi KBLI 2025 (fitur 003; kontrak §2, §4; KT-179).
 
-Semua peran yang masuk dapat membaca kamus, termasuk operator tanpa penugasan desa, karena kamus
-tidak memuat data usaha. Karena itu dependensinya `current_user` saja, bukan `require_roles`.
-Rute statis (`/version`, `/categories`) didaftarkan sebelum `/{code}` (T056).
+Endpoint baca kamus bersifat publik (tanpa dependensi `current_user`), karena hanya menyajikan
+kamus resmi KBLI 2025 tanpa memuat data usaha atau data pribadi. Rute statis
+(`/version`, `/categories`) didaftarkan sebelum `/{code}` (T056).
 
 Kata kunci `q` tidak dicatat di log aplikasi (FR-013, R5): log akses hanya mencatat pola rute, dan
 penolakan validasi tidak pernah menyalin nilai isian.
@@ -14,9 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import current_user
 from app.db import get_db
-from app.models.users import User
 from app.models.wilayah import ReferenceVersion
 from app.schemas.errors import AppError, FieldError, error_responses
 from app.schemas.kbli import (
@@ -57,10 +55,8 @@ def _brief(version: ReferenceVersion) -> KbliVersionBrief:
     )
 
 
-@router.get("/version", responses=error_responses(401, 503))
-def kbli_version(
-    _user: User = Depends(current_user), db: Session = Depends(get_db)
-) -> KbliVersionOut:
+@router.get("/version", responses=error_responses(503))
+def kbli_version(db: Session = Depends(get_db)) -> KbliVersionOut:
     version = active_kbli_version(db)
     return KbliVersionOut(
         version_label=version.version_label,
@@ -74,10 +70,8 @@ def kbli_version(
     )
 
 
-@router.get("/categories", responses=error_responses(401, 503))
-def kbli_categories(
-    _user: User = Depends(current_user), db: Session = Depends(get_db)
-) -> KbliCategoriesOut:
+@router.get("/categories", responses=error_responses(503))
+def kbli_categories(db: Session = Depends(get_db)) -> KbliCategoriesOut:
     version = active_kbli_version(db)
     return KbliCategoriesOut(
         version=_brief(version),
@@ -88,13 +82,12 @@ def kbli_categories(
     )
 
 
-@router.get("", responses=error_responses(401, 422, 503))
+@router.get("", responses=error_responses(422, 503))
 def kbli_search_entries(
     q: str | None = Query(default=None, max_length=1000),
     level: SearchLevel = "SEMUA",
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=50),
-    _user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> KbliSearchOut:
     query = kbli_search.normalize_query(q)
@@ -119,10 +112,8 @@ def kbli_search_entries(
     )
 
 
-@router.get("/{code}", responses=error_responses(401, 404, 503))
-def kbli_detail(
-    code: str, _user: User = Depends(current_user), db: Session = Depends(get_db)
-) -> KbliDetailOut:
+@router.get("/{code}", responses=error_responses(404, 503))
+def kbli_detail(code: str, db: Session = Depends(get_db)) -> KbliDetailOut:
     version = active_kbli_version(db)
     found = kbli_search.detail(db, version.id, code)
     if found is None:

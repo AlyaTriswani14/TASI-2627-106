@@ -25,7 +25,7 @@ const ITEM = {
   staff_status: "BELUM_DITINJAU",
   staff_status_label: "Belum ditinjau",
   staff_status_version: 0,
-  village: { code: "99.99.01.2001", name: "Desa Contoh A", district_code: "99.99.01", district_name: "Kecamatan Contoh Satu" },
+  village: { code: "12.12.01.2003", name: "Hutanamora", district_code: "12.12.01", district_name: "Balige" },
   business: SUMMARY,
   candidate: { ...SUMMARY, data_origin: "ISIAN_FORMULIR" },
   created_at: "2026-12-01T00:00:00Z",
@@ -64,7 +64,7 @@ describe("label status dan alasan penandaan", () => {
 
 describe("parser antrean", () => {
   it("membaca halaman dan menolak bentuk salah", () => {
-    expect(parsePairPage({ items: [ITEM], page: 1, page_size: 20, total: 1 }).items[0].village.name).toBe("Desa Contoh A");
+    expect(parsePairPage({ items: [ITEM], page: 1, page_size: 20, total: 1 }).items[0].village.name).toBe("Hutanamora");
     expect(() => parsePairPage({ items: [{ id: 1 }], page: 1, page_size: 20, total: 1 })).toThrow();
     expect(() => parsePairPage({ items: "x" })).toThrow();
   });

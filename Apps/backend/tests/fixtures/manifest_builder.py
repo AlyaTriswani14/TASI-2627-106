@@ -8,8 +8,8 @@ dari judul kelompok melalui aturan tetap, dan labelnya adalah kode sumber turuna
 LLM, tidak ada data dinas, dan tidak ada `data/benchmark-local/`.
 
 Fixture ini HANYA untuk uji perangkat lunak, bukan gold standard. Nilai sensitif memakai awalan
-yang jelas palsu: NIK `0999…`, telepon `0800…`, nama "Contoh". Kecamatan memakai wilayah contoh
-fitur 001 (`seed_001.json`).
+yang jelas palsu: NIK `0999…`, telepon `0800…`, nama "Contoh". Kecamatan memakai wilayah
+Kemendagri Kabupaten Toba asli yang dipakai seed (KT-188).
 
 CLI: `uv run python -m tests.fixtures.manifest_builder --out ..\\data\\synthetic` menulis delapan
 berkas `MANIFEST_FILES`, identik per bita pada setiap jalan.
@@ -43,7 +43,7 @@ MANIFEST_FILES = (
 )
 
 # Wilayah contoh fitur 001 (Apps/data/synthetic/seed_001.json).
-DISTRICTS = ("Kecamatan Contoh Satu", "Kecamatan Contoh Dua")
+DISTRICTS = ("Balige", "Laguboti")
 SOFTWARE_TEST_LABEL = "uji perangkat lunak"
 NOTE = "Fixture sintetis untuk uji perangkat lunak (bukan gold standard, bukan data dinas)"
 TEST_ID_COUNT = 400

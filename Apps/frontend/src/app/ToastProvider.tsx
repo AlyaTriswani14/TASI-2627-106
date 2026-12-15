@@ -68,19 +68,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
       {toasts.length > 0 ? (
-        <div className="toast-region" aria-live="polite" aria-label="Notifikasi">
+        <div
+          className="pointer-events-none fixed top-3 left-1/2 z-[250] grid w-[min(calc(100%-1.5rem),34rem)] -translate-x-1/2 gap-2 print:hidden"
+          aria-live="polite"
+          aria-label="Notifikasi"
+        >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`toast toast-${toast.kind}`}
+              className={`toast toast-${toast.kind} pointer-events-auto flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-l-[5px] px-3.5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.14)]`}
               role={toast.kind === "error" ? "alert" : "status"}
             >
-              <div className="toast-body">
+              <div className="min-w-0 text-[0.9375rem] leading-[1.4]">
                 <strong>{toast.title ?? DEFAULT_TITLES[toast.kind]}</strong> <span>{toast.message}</span>
               </div>
               <button
                 type="button"
-                className="toast-close"
+                className="toast-close flex-none min-w-8 min-h-8 p-0 text-lg leading-none"
                 aria-label="Tutup notifikasi"
                 onClick={() => dismissToast(toast.id)}
               >

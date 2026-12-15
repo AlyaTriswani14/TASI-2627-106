@@ -38,10 +38,10 @@ def test_all_roles_read_version(kbli_world: World, as_user, who: str) -> None:
     assert body["loaded_at"]
 
 
-def test_without_session_401(kbli_world: World, as_user) -> None:
+def test_without_session_reads_version(kbli_world: World, as_user) -> None:
     response = as_user(None).get(URL)
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert response.status_code == 200, response.text
+    assert response.json()["version_label"] == "KBLI 2025"
 
 
 def test_not_loaded_503(world: World, as_user) -> None:

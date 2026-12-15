@@ -18,7 +18,7 @@ def _valid_dev_doc(*, count: int = 100) -> dict:
             "split": "pengembangan",
             "jenis_usaha": "jual keripik pisang",
             "deskripsi_produk": "kemasan 250 g",
-            "kecamatan": "Kecamatan Contoh Satu",
+            "kecamatan": "Balige",
             "label_golongan_pokok": "10",
             "label_kelompok": "10794",
             "informasi_tidak_memadai": False,

@@ -1,7 +1,8 @@
-"""Matriks akses referensi KBLI (fitur 003 T050; kontrak §4; FR-007; Prinsip II; US2 #8).
+"""Matriks akses referensi KBLI (fitur 003 T050; kontrak §4; FR-007; Prinsip II; US2 #8; KT-179).
 
-Semua peran yang masuk boleh membaca kamus, termasuk operator tanpa penugasan desa, dan isinya
-sama untuk semua operator karena kamus tidak memuat data usaha.
+Publik tanpa sesi maupun semua peran yang masuk boleh membaca kamus, termasuk operator tanpa
+penugasan desa, dan isinya identik karena kamus tidak memuat data usaha. Endpoint usaha dan
+benchmark tetap mewajibkan sesi (`401`).
 """
 
 import pytest
@@ -41,11 +42,17 @@ def _keys(value) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("url", URLS)
-def test_without_session_401(kbli_world: World, as_user, url: str) -> None:
-    response = as_user(None).get(url)
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+def test_without_session_200_and_no_business_keys(kbli_world: World, as_user) -> None:
+    anon = as_user(None)
+    operator_client = as_user(kbli_world.users.operator_a)
+    for url in URLS:
+        response = anon.get(url)
+        assert response.status_code == 200, (url, response.text)
+        body = response.json()
+        assert not (_keys(body) & BUSINESS_KEYS), url
+        assert body == operator_client.get(url).json(), url
+
+    assert anon.get("/api/businesses").status_code == 401
 
 
 def test_all_roles_200_and_no_business_keys(kbli_world: World, as_user) -> None:

@@ -6,7 +6,6 @@ import { Link, useParams } from "react-router";
 import { PageHeader } from "../../components/PageHeader";
 import { StateView } from "../../components/StateView";
 import { ApiError } from "../../lib/api";
-import { useAuth } from "../auth/AuthProvider";
 import { fetchKbliDetail } from "./api";
 import { ClassificationPath } from "./ClassificationPath";
 import { PDF_STATUS_LABELS, formatPageRef, levelLabel } from "./kbliFormat";
@@ -19,7 +18,6 @@ type Load = { status: "loading" } | { status: "not-found" } | { status: "error";
 
 export function KbliDetailPage() {
   const { kode = "" } = useParams();
-  const { onUnauthenticated } = useAuth();
   const [load, setLoad] = useState<Load>({ status: "loading" });
 
   const fetchDetail = useCallback(() => {
@@ -29,12 +27,11 @@ export function KbliDetailPage() {
       .then((data) => setLoad({ status: "ready", data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.kind === "UNAUTHENTICATED") return onUnauthenticated();
         if (error instanceof ApiError && error.kind === "KBLI_NOT_FOUND") return setLoad({ status: "not-found" });
         setLoad({ status: "error", message: error instanceof Error ? error.message : "Gagal memuat detail KBLI." });
       });
     return () => controller.abort();
-  }, [kode, onUnauthenticated]);
+  }, [kode]);
 
   useEffect(fetchDetail, [fetchDetail]);
 
@@ -54,23 +51,29 @@ export function KbliDetailPage() {
 
   const { entry, path, children, version } = load.data;
   return (
-    <section className="page kbli-detail">
+    <section className="page [&_h1]:[overflow-wrap:anywhere]">
       <PageHeader
         title={`${entry.code} — ${entry.title}`}
         back={BACK}
-        description={<span className="kbli-level">{levelLabel(entry.level)}</span>}
+        description={
+          <span className="inline-block rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
+            {levelLabel(entry.level)}
+          </span>
+        }
       />
 
       <section className="card detail-section" aria-labelledby="kbli-description-title">
         <h2 id="kbli-description-title">Uraian</h2>
-        <p className="kbli-description">{entry.description || "Tidak ada uraian pada kamus."}</p>
+        <p className="m-0 whitespace-pre-line px-3.5 py-3 leading-[1.55] [overflow-wrap:anywhere]">
+          {entry.description || "Tidak ada uraian pada kamus."}
+        </p>
       </section>
 
       <ClassificationPath path={path} childNodes={children} level={entry.level} />
 
       <section className="card detail-section" aria-labelledby="kbli-source-title">
         <h2 id="kbli-source-title">Sumber</h2>
-        <dl className="kbli-facts">
+        <dl className="m-0 grid gap-2 px-3.5 py-3 [&_dt]:text-sm [&_dt]:text-muted [&_dd]:m-0 [&_dd]:font-semibold [&_dd]:[overflow-wrap:anywhere]">
           <div>
             <dt>Halaman publikasi BPS</dt>
             <dd>{formatPageRef(entry.book_page, entry.pdf_page)}</dd>
@@ -88,7 +91,7 @@ export function KbliDetailPage() {
         </dl>
       </section>
 
-      <p className="card detail-footnote kbli-note">
+      <p className="card mt-3.5 mb-0 px-3.5 py-2.5 text-sm text-muted">
         Informasi perizinan berusaha, tingkat risiko, PB UMKU, dan konversi dari KBLI 2020 bukan bagian
         prototipe ini dan tidak ditampilkan. Halaman ini hanya rujukan klasifikasi, bukan layanan OSS.
       </p>

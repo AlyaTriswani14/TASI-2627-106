@@ -11,11 +11,11 @@ from app.schemas.businesses import BusinessInput, BusinessUpdateInput, StatusCha
 from app.services.validation import DomainContext, check_domain, parse_input
 from app.settings import DEFAULT_REQUIRED_SUBMIT_FIELDS
 
-VILLAGE_A = "99.99.01.2001"
-VILLAGE_A2 = "99.99.01.2002"
-VILLAGE_B = "99.99.02.2001"
-DISTRICT_1 = "99.99.01"
-DISTRICT_2 = "99.99.02"
+VILLAGE_A = "12.12.01.2003"
+VILLAGE_A2 = "12.12.01.2006"
+VILLAGE_B = "12.12.02.2003"
+DISTRICT_1 = "12.12.01"
+DISTRICT_2 = "12.12.02"
 
 MSG_NIK = "NIK harus tepat 16 digit angka tanpa spasi."
 MSG_NIB = "NIB harus tepat 13 digit angka."

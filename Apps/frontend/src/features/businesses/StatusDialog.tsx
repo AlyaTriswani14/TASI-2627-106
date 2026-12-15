@@ -70,11 +70,16 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
   }
 
   return (
-    <form className="card panel" onSubmit={handleSubmit} aria-labelledby="status-dialog-title" noValidate>
-      <h2 id="status-dialog-title" ref={headingRef} tabIndex={-1}>
+    <form
+      className="card mb-4 border-l-[5px] border-l-brand p-5"
+      onSubmit={handleSubmit}
+      aria-labelledby="status-dialog-title"
+      noValidate
+    >
+      <h2 id="status-dialog-title" ref={headingRef} tabIndex={-1} className="mt-0 mb-1 focus-visible:outline-offset-4">
         Ubah status operasional
       </h2>
-      <p className="muted">
+      <p className="mt-0 mb-4 text-muted">
         Status sekarang: <strong>{STATUS_LABELS[business.operational_status]}</strong> (revisi {business.revision})
       </p>
       {message ? (
@@ -106,7 +111,7 @@ export function StatusDialog({ business, options, onChanged, onClose, onUnauthen
           ))}
         </select>
       </Field>
-      <div className="actions form-actions">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-4">
         <button type="submit" disabled={submitting}>
           {submitting ? "Menyimpan…" : "Simpan status"}
         </button>

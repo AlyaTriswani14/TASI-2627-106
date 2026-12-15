@@ -52,8 +52,8 @@ def test_coerce_for_validation_handles_form_strings() -> None:
             "has_halal": "",
             "annual_sales_band": "",
         },
-        default_district="99.99.01",
-        default_village="99.99.01.2001",
+        default_district="12.12.01",
+        default_village="12.12.01.2003",
     )
     assert coerced["capital_idr"] == 2_500_000
     assert coerced["years_operating"] is None
@@ -64,25 +64,25 @@ def test_coerce_for_validation_handles_form_strings() -> None:
 
     invalid = _coerce_for_validation(
         {"capital_idr": "2,5 jt"},
-        default_district="99.99.01",
-        default_village="99.99.01.2001",
+        default_district="12.12.01",
+        default_village="12.12.01.2003",
     )
     assert invalid["capital_idr"] == "2,5 jt"
 
 
 def test_reject_invalid_region_checks_assignment() -> None:
-    districts = frozenset({"99.99.01", "99.99.02"})
-    villages = {"99.99.01.2001": "99.99.01", "99.99.01.2002": "99.99.01"}
+    districts = frozenset({"12.12.01", "12.12.02"})
+    villages = {"12.12.01.2003": "12.12.01", "12.12.01.2006": "12.12.01"}
     _reject_invalid_region(
-        {"district_code": "99.99.01", "village_code": "99.99.01.2001"},
-        assigned_village="99.99.01.2001",
+        {"district_code": "12.12.01", "village_code": "12.12.01.2003"},
+        assigned_village="12.12.01.2003",
         districts=districts,
         villages=villages,
     )
     with pytest.raises(AppError):
         _reject_invalid_region(
-            {"district_code": "99.99.01", "village_code": "99.99.01.2002"},
-            assigned_village="99.99.01.2001",
+            {"district_code": "12.12.01", "village_code": "12.12.01.2006"},
+            assigned_village="12.12.01.2003",
             districts=districts,
             villages=villages,
         )

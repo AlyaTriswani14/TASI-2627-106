@@ -33,8 +33,8 @@ describe("navItemsFor (T053, KT-131)", () => {
     expect(labels("PIMPINAN")).not.toContain("Benchmark");
   });
 
-  it("tanpa sesi tidak ada menu", () => {
-    expect(navItemsFor(null)).toEqual([]);
-    expect(navItemsFor(undefined)).toEqual([]);
+  it("tanpa sesi hanya menampilkan tautan publik KBLI 2025", () => {
+    expect(navItemsFor(null)).toEqual([{ to: "/referensi/kbli", label: "KBLI 2025" }]);
+    expect(navItemsFor(undefined)).toEqual([{ to: "/referensi/kbli", label: "KBLI 2025" }]);
   });
 });

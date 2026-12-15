@@ -33,7 +33,7 @@ export function ImportListPage() {
   const totalPages = load.status === "ready" ? Math.max(1, Math.ceil(load.data.total / PAGE_SIZE)) : 1;
 
   return (
-    <section className="page">
+    <section className="mx-auto max-w-[1120px]">
       <PageHeader
         title="Impor data"
         description="Impor berkas Excel (.xlsx) berisi data UMKM. Gunakan hanya data sintetis pada prototipe ini."

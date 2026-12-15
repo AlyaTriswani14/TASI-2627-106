@@ -72,23 +72,21 @@ test("operator: kartu kategori sampai kelompok 10794, pencarian, dan kode tidak 
   await structure.getByRole("link", { name: /^10 / }).click();
   await expect(page).toHaveURL(/\/referensi\/kbli\/10$/);
 
-  // Cari kode 10794: urutan pertama, kode boleh di URL (?kode=).
+  // Cari kode 10794 secara live: urutan pertama, kode boleh di URL (?kode=).
   await openKbliFromMenu(page);
   await page.getByLabel("Cari kode, judul, atau uraian").fill("10794");
-  await page.getByRole("button", { name: "Cari", exact: true }).click();
   const results = page.getByRole("list", { name: "Hasil pencarian KBLI 2025" }).getByRole("listitem");
   await expect(results.first()).toContainText("10794");
   await expect(results.first()).toContainText("Kode persis");
   await expect(page).toHaveURL(/\?kode=10794$/);
 
-  // Cari teks bebas "keripik" + filter kelompok: q tidak pernah masuk URL.
+  // Cari teks bebas "keripik" + filter kelompok secara live: q tidak pernah masuk URL.
   await page.getByLabel("Cari kode, judul, atau uraian").fill("keripik");
   await page.getByLabel("Tingkat").selectOption("KELOMPOK");
-  await page.getByRole("button", { name: "Cari", exact: true }).click();
   await expect(results.first()).toContainText("Kelompok (5 digit)");
   await expect(page.getByRole("list", { name: "Hasil pencarian KBLI 2025" })).toContainText("10794");
-  expect(page.url()).not.toContain("keripik");
-  expect(page.url()).not.toContain("kode=");
+  await expect(page).not.toHaveURL(/keripik/);
+  await expect(page).not.toHaveURL(/kode=/);
   await expectNoHorizontalScroll(page);
 
   // Kode yang tidak ada: pesan tanpa saran, dengan tautan kembali.
@@ -115,13 +113,55 @@ test("pimpinan: menu KBLI 2025 dan detail terbuka tanpa data usaha", async ({ pa
   await expect(nav.getByRole("link", { name: "Data usaha" })).toHaveCount(0);
   await openKbliFromMenu(page);
   await page.getByLabel("Cari kode, judul, atau uraian").fill("10794");
-  await page.getByRole("button", { name: "Cari", exact: true }).click();
   await page
     .getByRole("list", { name: "Hasil pencarian KBLI 2025" })
     .getByRole("link", { name: /^10794 / })
     .click();
   await expect(page).toHaveURL(/\/referensi\/kbli\/10794$/);
   await expect(page.getByText("Anda di sini")).toBeVisible();
-  await expect(page.locator("main")).not.toContainText("Desa Contoh");
+  await expect(page.locator("main")).not.toContainText("Hutanamora");
   await expectNoHorizontalScroll(page);
+});
+
+test("publik tanpa login: halaman awal membuka penjelajah KBLI 2025, tombol Masuk, dan /umkm tetap wajib masuk", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/referensi\/kbli$/);
+  await expect(page.getByRole("heading", { level: 1, name: "KBLI 2025" })).toBeVisible();
+  await expect(categoryCards(page)).toHaveCount(22);
+  await expectNoHorizontalScroll(page);
+
+  await page.getByLabel("Cari kode, judul, atau uraian").fill("keripik");
+  await expect(page.getByRole("list", { name: "Hasil pencarian KBLI 2025" })).toBeVisible();
+  await page.getByRole("button", { name: "Bersihkan kata kunci" }).click();
+  await expect(page.getByLabel("Cari kode, judul, atau uraian")).toHaveValue("");
+  await expect(categoryCards(page)).toHaveCount(22);
+
+  await page.getByLabel("Cari kode, judul, atau uraian").fill("10794");
+  await page
+    .getByRole("list", { name: "Hasil pencarian KBLI 2025" })
+    .getByRole("link", { name: /^10794 / })
+    .click();
+  await expect(page).toHaveURL(/\/referensi\/kbli\/10794$/);
+  await expect(page.getByText("Anda di sini")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Hutanamora");
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("header.app-header")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Penjelajah KBLI 2025" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Uraian" })).toBeVisible();
+  await expect(page.locator(".kbli-structure")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.locator("header.app-header")).toBeVisible();
+
+  await expectNoHorizontalScroll(page);
+
+  const loginButton = page.locator("header.app-header").getByRole("link", { name: "Masuk" });
+  await expect(loginButton).toBeVisible();
+  await loginButton.click();
+  await expect(page).toHaveURL(/\/masuk$/);
+
+  await page.goto("/umkm");
+  await expect(page).toHaveURL(/\/masuk$/);
 });

@@ -9,7 +9,7 @@ import { resetSeed, resolveSeedPassword } from "./globalSetup";
 const DEMO_PASSWORD = resolveSeedPassword();
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MIXED_FILE = path.resolve(E2E_DIR, "../../data/synthetic/impor_002_campuran.xlsx");
-const OWNER = "Pengusaha Contoh 101"; // baris 4: valid, Desa Contoh A, modal 2.500.000
+const OWNER = "Pengusaha Contoh 101"; // baris 4: valid, Hutanamora, modal 2.500.000
 const DENIED = "Akses ditolak. Halaman ini hanya untuk staf dinas.";
 const NOT_FOUND = "Data tidak ditemukan atau Anda tidak berhak mengaksesnya.";
 
@@ -45,10 +45,10 @@ async function openCorrection(page: Page, rowNumber: number): Promise<Locator> {
 
 async function chooseVillage(page: Page, rowNumber: number) {
   const dialog = await openCorrection(page, rowNumber);
-  await dialog.getByRole("combobox", { name: /^Kecamatan/ }).selectOption({ label: "Kecamatan Contoh Satu" });
+  await dialog.getByRole("combobox", { name: /^Kecamatan/ }).selectOption({ label: "Balige" });
   const village = dialog.getByRole("combobox", { name: /^Desa/ });
-  await expect(village.locator("option", { hasText: "Desa Contoh A2" })).toHaveCount(1);
-  await village.selectOption({ label: "Desa Contoh A" });
+  await expect(village.locator("option", { hasText: "Matio" })).toHaveCount(1);
+  await village.selectOption({ label: "Hutanamora" });
   await dialog.getByLabel(/Terapkan ke semua baris/).check();
   await dialog.getByRole("button", { name: "Simpan desa" }).click();
   await expect(dialog).toBeHidden();
@@ -58,7 +58,9 @@ async function filterStatus(page: Page, label: string) {
   await page.getByLabel("Status baris").selectOption({ label });
 }
 
-test("alur impor T3: unggah sampai konfirmasi, antrean duplikat, nilai sumber, akses per peran", async ({ page }) => {
+test("alur impor T3: unggah sampai konfirmasi, antrean duplikat, nilai sumber, akses per peran", async ({
+  page,
+}, testInfo) => {
   test.setTimeout(240_000);
 
   // 1. Staf: unggah berkas campuran.
@@ -89,6 +91,9 @@ test("alur impor T3: unggah sampai konfirmasi, antrean duplikat, nilai sumber, a
   await expect(summary).toContainText("Bermasalah13");
   await expect(summary).toContainText("Valid dengan temuan5");
   await expect(summary).toContainText("Baris kosong dilewati1");
+  if (testInfo.project.name === "desktop") {
+    await expect(page.locator(".table-wrap-sticky .data-table thead th").first()).toHaveCSS("position", "sticky");
+  }
 
   // 3. Perbaiki wilayah (massal) dan modal.
   await chooseVillage(page, 6);
@@ -151,6 +156,18 @@ test("alur impor T3: unggah sampai konfirmasi, antrean duplikat, nilai sumber, a
   await expect(firstPair).toBeVisible();
   await firstPair.click();
   await expect(page).toHaveURL(/\/duplikat\/[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { name: "Riwayat penandaan" })).toBeVisible();
+  for (const card of [
+    page.locator("div.card", { hasText: "Alasan cocok:" }),
+    page.locator("section.card", { hasText: "Riwayat penandaan" }),
+  ]) {
+    const pad = await card.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { pl: parseFloat(cs.paddingLeft), pt: parseFloat(cs.paddingTop) };
+    });
+    expect(pad.pl).toBeGreaterThanOrEqual(16);
+    expect(pad.pt).toBeGreaterThanOrEqual(12);
+  }
   await page.getByRole("button", { name: "Tandai pasangan" }).click();
   await page.getByLabel(/^Penilaian/).selectOption("USAHA_BERBEDA");
   await page.getByLabel(/^Alasan/).selectOption("PEMILIK_ATAU_JENIS_BERBEDA");

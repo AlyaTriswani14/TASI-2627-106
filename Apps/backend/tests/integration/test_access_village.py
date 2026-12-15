@@ -232,7 +232,7 @@ def test_detail_fields(w: World, as_user) -> None:
     body = as_user(w.users.staf).get(f"/api/businesses/{w.businesses.a_special.id}").json()
     assert body["data_origin"] == "ISIAN_FORMULIR"
     assert body["data_origin_label"] == "Isian formulir"
-    assert body["district_name"] == "Kecamatan Uji Satu" and body["village_name"] == "Desa Uji A"
+    assert body["district_name"] == "Balige" and body["village_name"] == "Hutanamora"
     assert body["verified_by"] is None and body["revision"] == 1
     assert body["standardization"]["status"] == "SIMULASI"
     for key in ("phone", "address", "nib", "marketing_channels", "capital_idr", "created_at"):

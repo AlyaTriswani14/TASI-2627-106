@@ -25,11 +25,13 @@ export function ReimportWarning({ previous, busy, onContinue, onCancelBatch }: R
   }
 
   return (
-    <div className="notice-warning reimport-warning" role="alert" aria-labelledby="judul-impor-ulang">
-      <h3 id="judul-impor-ulang">Berkas ini sudah pernah diimpor</h3>
+    <div className="notice-warning mb-3 space-y-2 p-4" role="alert" aria-labelledby="judul-impor-ulang">
+      <h3 id="judul-impor-ulang" className="mt-0 mb-1.5 text-base font-bold">
+        Berkas ini sudah pernah diimpor
+      </h3>
       <p>{reimportWarningText(previous)}</p>
       <p>Mengimpor ulang dapat menggandakan usaha. Lanjutkan hanya dengan alasan yang jelas.</p>
-      <fieldset className="field" aria-invalid={missing}>
+      <fieldset className="field my-3 border-0 p-0" aria-invalid={missing}>
         <legend>Alasan melanjutkan impor ulang</legend>
         {REIMPORT_REASONS.map((value) => (
           <label key={value} className="checkbox">
@@ -48,7 +50,7 @@ export function ReimportWarning({ previous, busy, onContinue, onCancelBatch }: R
         ))}
         {missing ? <p className="field-error">Pilih alasan sebelum melanjutkan.</p> : null}
       </fieldset>
-      <div className="form-actions">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-warning-border/60 pt-3">
         <button type="button" onClick={submit} disabled={busy}>
           Lanjutkan impor ulang
         </button>

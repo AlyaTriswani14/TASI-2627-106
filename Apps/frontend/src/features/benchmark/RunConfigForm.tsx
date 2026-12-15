@@ -1,6 +1,7 @@
 // Formulir konfigurasi run benchmark hanya dari pilihan sah `/api/benchmark/options` (T115, FR-042).
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { Card } from "../../components/Card";
 import { ApiError } from "../../lib/api";
 import { createBenchmarkRun } from "./api";
 import { ADAPTER_STATUS_LABELS, runSubmissionNotice } from "./benchmarkFormat";
@@ -103,8 +104,13 @@ export function RunConfigForm({
   const hasFixtureGlossary = canSelectGlossaryFixture(options);
 
   return (
-    <section className="card benchmark-section" aria-labelledby="run-form-heading">
-      <div className="benchmark-section-head">
+    <Card
+      as="section"
+      padding="compact"
+      className="mb-4 min-w-0 [&_h2]:mt-0 [&_h2]:mb-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base"
+      aria-labelledby="run-form-heading"
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 [&>h2]:mb-0">
         <h2 id="run-form-heading">Mulai Run Benchmark</h2>
         <p className="field-hint">
           Konfigurasi dibekukan saat dikirim. Pemeriksaan awal berjalan sebelum run masuk antrean.
@@ -127,7 +133,7 @@ export function RunConfigForm({
                 <strong>{notice.title}</strong>
               </p>
               {notice.reasons.length > 0 ? (
-                <ul className="benchmark-violations">
+                <ul className="mt-2 mb-0 list-disc pl-5">
                   {notice.reasons.map((r) => (
                     <li key={r.code}>
                       <strong>{r.code}</strong>: {r.message}
@@ -150,8 +156,8 @@ export function RunConfigForm({
         );
       })()}
 
-      <form onSubmit={submit} className="benchmark-form">
-        <div className="benchmark-form-grid">
+      <form onSubmit={submit}>
+        <div className="mb-4 grid grid-cols-1 gap-x-4 gap-y-3 min-[720px]:grid-cols-2">
           <div className="field">
             <label htmlFor="bf-manifest">Manifest pengembangan terdaftar</label>
             <select
@@ -174,7 +180,7 @@ export function RunConfigForm({
 
           <fieldset className="field">
             <legend>Kondisi eksperimen</legend>
-            <div className="benchmark-checks">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
               {options.conditions.map((cond) => (
                 <label key={cond} className="checkbox">
                   <input
@@ -192,7 +198,7 @@ export function RunConfigForm({
 
           <fieldset className="field">
             <legend>Nilai k kandidat</legend>
-            <div className="benchmark-checks">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
               {options.k_values.map((k) => (
                 <label key={k} className="checkbox">
                   <input
@@ -485,12 +491,12 @@ export function RunConfigForm({
           </div>
         </div>
 
-        <div className="actions">
-          <button type="submit" disabled={submitting || devManifests.length === 0}>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="w-full md:w-auto" disabled={submitting || devManifests.length === 0}>
             {submitting ? "Mengirim run…" : "Mulai Run Benchmark"}
           </button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

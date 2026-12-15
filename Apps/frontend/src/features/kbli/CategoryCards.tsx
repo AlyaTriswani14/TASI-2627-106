@@ -5,20 +5,24 @@ import type { KbliCategory } from "./types";
 
 export function CategoryCards({ items }: { items: KbliCategory[] }) {
   return (
-    <ul className="kbli-category-grid" aria-label="Kategori KBLI 2025">
+    <ul
+      className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3"
+      aria-label="Kategori KBLI 2025"
+    >
       {items.map((item) => (
         <li key={item.code}>
           <Link
-            className="card kbli-category-card"
+            className="card group flex h-full min-h-11 items-start gap-3 px-4 py-3.5 text-ink no-underline transition-colors duration-150 hover:border-brand"
             to={`/referensi/kbli/${item.code}`}
-            aria-label={`Kategori ${item.code}: ${item.title}, ${item.major_group_count} golongan pokok`}
           >
-            <span className="kbli-category-letter" aria-hidden="true">
+            <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-[var(--radius-control)] bg-primary font-headline text-xl font-bold text-white">
               {item.code}
-            </span>
-            <span className="kbli-category-body">
-              <span className="kbli-category-title">{item.title}</span>
-              <span className="kbli-category-count">{item.major_group_count} golongan pokok</span>
+            </span>{" "}
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="font-semibold leading-[1.35] [overflow-wrap:anywhere] group-hover:text-brand group-hover:underline">
+                {item.title}
+              </span>{" "}
+              <span className="text-xs font-medium text-muted">{item.major_group_count} golongan pokok</span>
             </span>
           </Link>
         </li>

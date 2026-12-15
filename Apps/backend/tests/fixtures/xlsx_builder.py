@@ -1,7 +1,8 @@
 """Pembangun fixture .xlsx sintetis yang deterministik (FR-032, research R22; T026).
 
-Semua berkas dibuat dari nol: wilayah contoh fitur 001 (`seed_001.json`), nama "Pengusaha Contoh …",
-NIK berawalan `0999`, telepon berawalan `0800`. Tidak ada yang diturunkan dari workbook dinas.
+Semua berkas dibuat dari nol: wilayah Kemendagri Kabupaten Toba asli yang dipakai seed (KT-188),
+nama "Pengusaha Contoh …", NIK berawalan `0999`, telepon berawalan `0800`. Tidak ada yang
+diturunkan dari workbook dinas.
 
 - `build_mixed()` → (bytes, kunci): berkas campuran beserta kunci status/kode per baris.
 - `build_hundred()` → bytes: 100 baris data, tiga baris bermasalah (SC-002).
@@ -39,11 +40,11 @@ HUNDRED_FILE = "impor_002_seratus.xlsx"
 SYNTHETIC_FILES = (MIXED_FILE, MIXED_KEY_FILE, HUNDRED_FILE)
 
 # Wilayah contoh fitur 001 (Apps/data/synthetic/seed_001.json).
-KEC_1 = "Kecamatan Contoh Satu"
-KEC_2 = "Kecamatan Contoh Dua"
-DESA_A = "Desa Contoh A"
-DESA_A2 = "Desa Contoh A2"
-DESA_B = "Desa Contoh B"
+KEC_1 = "Balige"
+KEC_2 = "Laguboti"
+DESA_A = "Hutanamora"
+DESA_A2 = "Matio"
+DESA_B = "Sintong Marnipi"
 REGION_NAMES = frozenset({KEC_1, KEC_2, DESA_A, DESA_A2, DESA_B})
 
 # Header berejaan lain; kolom L sengaja tanpa nama.
@@ -105,7 +106,7 @@ def _mixed_specs() -> list[RowSpec | None]:
         RowSpec(_person(101, G="tenun ulos", I=2_500_000), "VALID"),
         # 5: NIK sebagai angka Excel; desa/kecamatan beda huruf besar/kecil; modal teks.
         RowSpec(
-            _person(102, desa="desa contoh a", kec="KECAMATAN CONTOH SATU", C=999010101910002,
+            _person(102, desa="hutanamora", kec="BALIGE", C=999010101910002,
                     G="kopi sangrai", I="Rp 1.500.000"),
             "VALID_DENGAN_TEMUAN",
             [("nik", "FORMAT_TIDAK_VALID_ANGKA_EXCEL"), norm],
@@ -198,7 +199,7 @@ def _mixed_specs() -> list[RowSpec | None]:
         ),
         # 20: NIK 15 digit; spasi berlebih pada nama desa; modal "2 M".
         RowSpec(
-            _person(120, desa="  Desa   Contoh  B ", kec="kecamatan contoh dua",
+            _person(120, desa="  Sintong   Marnipi ", kec="laguboti",
                     C="099902010191020", G="anyaman bambu", I="2 M"),
             "BERMASALAH",
             [("nik", "FORMAT_TIDAK_VALID"), ("capital", "MODAL_AMBIGU")],
@@ -290,7 +291,7 @@ def build_mixed() -> tuple[bytes, dict]:
     ws = wb.active
     ws.title = "Data"
     ws["A1"] = "DATA UMKM CONTOH (SINTETIS)"
-    ws["A2"] = "Kabupaten Contoh, data rekaan untuk uji impor"
+    ws["A2"] = "Kabupaten Toba (wilayah asli), data usaha rekaan untuk uji impor"
     for column, header in zip(MIXED_COLUMNS, MIXED_HEADERS, strict=True):
         if header is not None:
             ws[f"{column}{MIXED_HEADER_ROW}"] = header

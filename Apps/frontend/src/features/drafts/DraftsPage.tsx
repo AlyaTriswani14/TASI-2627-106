@@ -64,7 +64,7 @@ export function DraftsPage() {
     item.business_id ? `/umkm/${item.business_id}/ubah?draftId=${item.id}` : `/umkm/baru?draftId=${item.id}`;
 
   return (
-    <section className="page-narrow">
+    <section className="mx-auto max-w-[760px]">
       <PageHeader
         title="Draf tersimpan"
         back={{ to: "/umkm", label: "Kembali ke daftar usaha" }}
@@ -83,21 +83,21 @@ export function DraftsPage() {
       ) : null}
 
       {load.status === "ready" && load.items.length > 0 ? (
-        <ul className="draft-list">
+        <ul className="m-0 grid list-none gap-3 p-0">
           {load.items.map((item) => (
-            <li key={item.id} className="card draft-item">
-              <div className="draft-item-info">
-                <div className="draft-item-top">
+            <li key={item.id} className="card flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
                   <strong>{item.label}</strong>
                   <span className="simulasi-label">
                     {item.business_id ? "Draf perubahan" : "Draf usaha baru"}
                   </span>
                 </div>
-                <p className="muted draft-item-meta">
+                <p className="mt-1 mb-0 text-sm text-muted">
                   Diperbarui {formatWib(item.updated_at)} · Revisi draf {item.revision}
                 </p>
               </div>
-              <div className="actions">
+              <div className="flex flex-wrap gap-2">
                 <Link className="button" to={resumeUrl(item)}>
                   Lanjutkan
                 </Link>

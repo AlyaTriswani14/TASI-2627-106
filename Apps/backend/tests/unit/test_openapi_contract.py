@@ -19,12 +19,12 @@ EXPECTED_CONTRACT_RESPONSES: dict[tuple[str, str], set[str]] = {
     ("get", "/api/reference/districts"): {"200", "401", "503"},
     ("get", "/api/reference/villages"): {"200", "401", "422", "503"},
     ("get", "/api/reference/form-options"): {"200", "401", "403"},
-    # Fitur 003 Fase 3 (contracts 003 §2.1).
-    ("get", "/api/reference/kbli/version"): {"200", "401", "503"},
-    # Fitur 003 Fase 4 (contracts 003 §2.2–§2.4).
-    ("get", "/api/reference/kbli/categories"): {"200", "401", "503"},
-    ("get", "/api/reference/kbli"): {"200", "401", "422", "503"},
-    ("get", "/api/reference/kbli/{code}"): {"200", "401", "404", "422", "503"},
+    # Fitur 003 Fase 3 (contracts 003 §2.1, publik tanpa 401 per KT-179).
+    ("get", "/api/reference/kbli/version"): {"200", "503"},
+    # Fitur 003 Fase 4 (contracts 003 §2.2–§2.4, publik tanpa 401 per KT-179).
+    ("get", "/api/reference/kbli/categories"): {"200", "503"},
+    ("get", "/api/reference/kbli"): {"200", "422", "503"},
+    ("get", "/api/reference/kbli/{code}"): {"200", "404", "422", "503"},
     # Fitur 003 Fase 6 (contracts 003 §3.1–§3.8; penyelarasan penuh di T124 Fase 7).
     ("get", "/api/benchmark/options"): {"200", "401", "403"},
     ("get", "/api/benchmark/manifests/available"): {"200", "401", "403"},

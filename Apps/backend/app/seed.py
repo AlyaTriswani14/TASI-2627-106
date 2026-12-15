@@ -20,6 +20,9 @@
 - Fitur 003 (T084): setelah ingest, seed membangun indeks BM25 dan embedding simulasi
   `simulasi-hash-v1` untuk versi kamus aktif (`build_indexes`, idempoten per checksum: seed kedua
   memakai baris indeks yang sama).
+- KT-188: wilayah tidak lagi sintetis. Seed memuat referensi wilayah Kemendagri Kabupaten Toba
+  (`Apps/data/reference/wilayah_toba_kepmendagri_2025.csv`) lewat ingest yang sama dengan perintah
+  internal `app.services.wilayah_ingest` (idempoten per SHA-256) sebelum akun dan usaha dibuat.
 """
 
 import argparse
@@ -37,7 +40,7 @@ from app.models.businesses import Business
 from app.models.identity import BusinessIdentity
 from app.models.revisions import BusinessRevision
 from app.models.users import User
-from app.models.wilayah import District, ReferenceVersion, Village
+from app.services import wilayah_ingest
 from app.services.audit import build_changes, record_event
 from app.services.businesses import snapshot
 from app.services.duplicates import normalize_name
@@ -100,28 +103,8 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
     elif session.scalar(select(func.count()).select_from(Business)):
         raise SeedError("Data usaha sudah ada. Jalankan dengan --reset untuk memuat ulang.")
 
-    region = data["region_reference"]
-    version_id = _id(region["key"])
-    session.merge(
-        ReferenceVersion(
-            id=version_id,
-            kind=region["kind"],
-            version_label=region["version_label"],
-            source=region["source"],
-            is_example=region["is_example"],
-            is_active=True,
-        )
-    )
-    session.flush()
-    for d in data["districts"]:
-        session.merge(District(code=d["code"], name=d["name"], reference_version_id=version_id))
-    session.flush()
-    for v in data["villages"]:
-        session.merge(
-            Village(code=v["code"], district_code=v["district_code"], name=v["name"],
-                    reference_version_id=version_id)
-        )
-    session.flush()
+    # KT-188: referensi wilayah Kemendagri asli, idempoten per SHA-256 (alat internal).
+    wilayah = wilayah_ingest.ingest_file(session, wilayah_ingest.OFFICIAL_FILE)
 
     password_hash = hash_password(password)
     for u in data["users"]:
@@ -195,7 +178,7 @@ def seed(session: Session, password: str, *, reset: bool, data: dict | None = No
     indexes = build_indexes.build_indexes(session)
     return {
         "indeks": indexes,
-        "desa": len(data["villages"]),
+        "wilayah": wilayah,
         "akun": len(data["users"]),
         "usaha": len(data["businesses"]),
         "kbli": kbli,
@@ -218,14 +201,21 @@ def main(argv: list[str] | None = None) -> None:
     try:
         summary = seed(session, password, reset=args.reset)
         session.commit()
-    except (SeedError, kbli_ingest.KbliIngestError, build_indexes.BuildIndexError) as exc:
+    except (SeedError, wilayah_ingest.WilayahIngestError, kbli_ingest.KbliIngestError,
+            build_indexes.BuildIndexError) as exc:
         session.rollback()
         print(f"Gagal: {exc}", file=sys.stderr)
         sys.exit(1)
     finally:
         session.close()
+    wilayah = summary["wilayah"]
+    wilayah_state = "dimuat" if wilayah.status == "DIMUAT" else "sudah dimuat sebelumnya"
     print(
-        f"Seed sintetis dimuat: {summary['desa']} desa, {summary['akun']} akun, "
+        f"Referensi wilayah {wilayah_state}: versi {wilayah.version_id}, "
+        f"{wilayah_ingest.format_counts(wilayah.entry_counts)}."
+    )
+    print(
+        f"Seed sintetis dimuat: {summary['akun']} akun, "
         f"{summary['usaha']} usaha (data awal sintetis)."
     )
     kbli = summary["kbli"]

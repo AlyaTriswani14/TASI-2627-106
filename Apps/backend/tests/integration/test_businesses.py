@@ -77,7 +77,7 @@ def test_create_returns_detail_revision_1(world: World, as_user) -> None:
         "id": str(world.users.operator_a.id),
         "display_name": world.users.operator_a.display_name,
     }
-    assert body["village_name"] == "Desa Uji A"
+    assert body["village_name"] == "Hutanamora"
 
     session = world.session
     session.expire_all()

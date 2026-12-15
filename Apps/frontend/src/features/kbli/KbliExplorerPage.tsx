@@ -4,9 +4,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PageHeader } from "../../components/PageHeader";
+import { SearchInputBox } from "../../components/SearchInputBox";
 import { StateView } from "../../components/StateView";
-import { ApiError } from "../../lib/api";
-import { useAuth } from "../auth/AuthProvider";
+import { isKbliSearchBusy } from "../../components/searchInputState";
 import { KBLI_PAGE_SIZE, fetchKbliCategories, searchKbli } from "./api";
 import { CategoryCards } from "./CategoryCards";
 import {
@@ -33,7 +33,6 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function KbliExplorerPage() {
-  const { onUnauthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCode = codeFromQuery(searchParams.get("kode") ?? "");
   const [input, setInput] = useState(initialCode ?? "");
@@ -44,17 +43,6 @@ export function KbliExplorerPage() {
   const [categories, setCategories] = useState<Load<KbliCategories>>({ status: "loading" });
   const [results, setResults] = useState<Load<KbliSearchPage>>({ status: "idle" });
 
-  const handleError = useCallback(
-    (error: unknown, fallback: string): string | null => {
-      if (error instanceof ApiError && error.kind === "UNAUTHENTICATED") {
-        onUnauthenticated();
-        return null;
-      }
-      return errorMessage(error, fallback);
-    },
-    [onUnauthenticated],
-  );
-
   const loadCategories = useCallback(() => {
     setCategories({ status: "loading" });
     const controller = new AbortController();
@@ -62,11 +50,13 @@ export function KbliExplorerPage() {
       .then((data) => setCategories({ status: "ready", data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        const message = handleError(error, "Gagal memuat kategori KBLI 2025.");
-        if (message) setCategories({ status: "error", message });
+        setCategories({
+          status: "error",
+          message: errorMessage(error, "Gagal memuat kategori KBLI 2025."),
+        });
       });
     return () => controller.abort();
-  }, [handleError]);
+  }, []);
 
   useEffect(loadCategories, [loadCategories]);
 
@@ -81,13 +71,31 @@ export function KbliExplorerPage() {
       .then((data) => setResults({ status: "ready", data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        const message = handleError(error, "Gagal memuat hasil pencarian.");
-        if (message) setResults({ status: "error", message });
+        setResults({
+          status: "error",
+          message: errorMessage(error, "Gagal memuat hasil pencarian."),
+        });
       });
     return () => controller.abort();
-  }, [criteria, handleError]);
+  }, [criteria]);
 
   useEffect(runSearch, [runSearch]);
+
+  useEffect(() => {
+    const q = normalizeQuery(input);
+    const code = codeFromQuery(input);
+    const timer = window.setTimeout(() => {
+      // FR-013: hanya kode yang boleh tampil di URL; teks bebas menghapus `?kode=` yang lama.
+      setSearchParams(code ? { kode: code } : {}, { replace: true });
+      setCriteria((prev) => {
+        const next = q || level !== "SEMUA" ? { q, level, page: 1 } : null;
+        if (!prev && !next) return prev;
+        if (prev && next && prev.q === next.q && prev.level === next.level) return prev;
+        return next;
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [input, level, setSearchParams]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -98,14 +106,8 @@ export function KbliExplorerPage() {
     setCriteria(q || level !== "SEMUA" ? { q, level, page: 1 } : null);
   }
 
-  function reset() {
-    setInput("");
-    setLevel("SEMUA");
-    setCriteria(null);
-    setSearchParams({}, { replace: true });
-  }
-
   const version = categories.status === "ready" ? categories.data.version : null;
+  const isSearching = isKbliSearchBusy(normalizeQuery(input), level, criteria, results.status);
   const totalPages =
     results.status === "ready" ? Math.max(1, Math.ceil(results.data.total / KBLI_PAGE_SIZE)) : 1;
 
@@ -120,7 +122,12 @@ export function KbliExplorerPage() {
               {version ? (
                 <>
                   {" "}
-                  · <span className={`kbli-pdf-status is-${version.pdf_match_status.toLowerCase()}`}>
+                  ·{" "}
+                  <span
+                    className={`font-semibold${
+                      version.pdf_match_status === "BELUM_DICOCOKKAN" ? " text-warning" : ""
+                    }`}
+                  >
                     {PDF_STATUS_LABELS[version.pdf_match_status]}
                   </span>
                 </>
@@ -132,20 +139,28 @@ export function KbliExplorerPage() {
       />
 
       <form className="toolbar card kbli-search" role="search" onSubmit={submit}>
-        <label className="toolbar-item">
-          <span>Cari kode, judul, atau uraian</span>
-          <input
-            type="search"
-            value={input}
-            maxLength={100}
-            autoComplete="off"
-            placeholder="Mis. 10794 atau keripik"
-            onChange={(e) => setInput(e.target.value)}
-          />
-        </label>
-        <label className="toolbar-item">
+        <SearchInputBox
+          id="kbli-search-input"
+          label="Cari kode, judul, atau uraian"
+          placeholder="Mis. 10794 atau keripik"
+          maxLength={100}
+          value={input}
+          isSearching={isSearching}
+          onChange={setInput}
+          onClear={() => {
+            setInput("");
+            setSearchParams({}, { replace: true });
+            setCriteria(level !== "SEMUA" ? { q: "", level, page: 1 } : null);
+          }}
+        />
+        <label className="toolbar-item" htmlFor="kbli-level-filter">
           <span>Tingkat</span>
-          <select value={level} onChange={(e) => setLevel(e.target.value as KbliLevelFilter)}>
+          <select
+            id="kbli-level-filter"
+            name="level"
+            value={level}
+            onChange={(e) => setLevel(e.target.value as KbliLevelFilter)}
+          >
             {LEVEL_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -153,12 +168,6 @@ export function KbliExplorerPage() {
             ))}
           </select>
         </label>
-        <div className="toolbar-actions">
-          <button type="submit">Cari</button>
-          <button type="button" className="button-secondary" onClick={reset}>
-            Hapus pencarian
-          </button>
-        </div>
       </form>
 
       {criteria ? (
@@ -198,9 +207,9 @@ function SearchResults({ results, page, totalPages, onRetry, onPage }: SearchRes
   const { data } = results;
   if (data.items.length === 0) {
     return (
-      <div className="state-view state-empty kbli-empty" role="status">
+      <div className="state-view state-empty" role="status">
         <p>Tidak ada entri KBLI 2025 yang cocok.</p>
-        <ul>
+        <ul className="mt-2 mb-0 list-disc pl-5 text-left">
           <li>Periksa ejaan atau gunakan kata yang lebih umum, mis. "keripik" alih-alih "keripik pisang".</li>
           <li>Pilih "Semua tingkat" pada filter tingkat.</li>
           <li>Cari dengan kode 1–5 digit atau huruf kategori A–V.</li>
@@ -210,21 +219,30 @@ function SearchResults({ results, page, totalPages, onRetry, onPage }: SearchRes
   }
   return (
     <>
-      <p className="result-count" role="status">
+      <p className="mt-0 mb-2 text-sm text-muted" role="status">
         {data.total.toLocaleString("id-ID")} hasil
       </p>
-      <ul className="kbli-results" aria-label="Hasil pencarian KBLI 2025">
+      <ul className="m-0 grid list-none gap-2.5 p-0" aria-label="Hasil pencarian KBLI 2025">
         {data.items.map((item) => (
-          <li key={item.code} className="card kbli-result">
-            <div className="kbli-result-head">
-              <span className="kbli-level">{levelLabel(item.level)}</span>
-              {item.match ? <span className="kbli-match">{MATCH_LABELS[item.match]}</span> : null}
+          <li key={item.code} className="card min-w-0 px-4 py-3.5">
+            <div className="mb-1 flex flex-wrap gap-1.5">
+              <span className="inline-block rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
+                {levelLabel(item.level)}
+              </span>
+              {item.match ? (
+                <span className="inline-block rounded-full bg-surface-low px-2.5 py-0.5 text-xs font-semibold text-muted">
+                  {MATCH_LABELS[item.match]}
+                </span>
+              ) : null}
             </div>
-            <Link className="kbli-result-title" to={`/referensi/kbli/${item.code}`}>
-              <span className="kbli-code">{item.code}</span> {item.title}
+            <Link
+              className="inline-block min-h-11 py-2 font-semibold text-primary no-underline hover:text-brand hover:underline [overflow-wrap:anywhere]"
+              to={`/referensi/kbli/${item.code}`}
+            >
+              <span className="font-mono font-bold tabular-nums">{item.code}</span> {item.title}
             </Link>
             {item.snippet && item.snippet.trim() !== item.title.trim() ? (
-              <p className="kbli-snippet">{item.snippet}</p>
+              <p className="m-0 text-sm text-muted [overflow-wrap:anywhere]">{item.snippet}</p>
             ) : null}
           </li>
         ))}

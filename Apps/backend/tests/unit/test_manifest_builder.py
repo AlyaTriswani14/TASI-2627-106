@@ -32,7 +32,7 @@ RECORD_KEYS = {
     "label_kelompok", "informasi_tidak_memadai", "konteks_penyamaran",
 }
 CONTEXT_KEYS = {"nama_pemilik", "nama_usaha"}
-REGION_DISTRICTS = {"Kecamatan Contoh Satu", "Kecamatan Contoh Dua"}
+REGION_DISTRICTS = {"Balige", "Laguboti"}
 RECORD_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 

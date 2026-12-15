@@ -49,12 +49,30 @@ def test_reset_twice_gives_same_ids_and_counts(seeded: Session) -> None:
     assert _snapshot(seeded) == first
 
 
-def test_regions_three_villages_two_districts(seeded: Session) -> None:
-    assert seeded.scalar(select(func.count()).select_from(District)) == 2
-    villages = {v.name: v for v in seeded.scalars(select(Village))}
-    assert set(villages) == {"Desa Contoh A", "Desa Contoh A2", "Desa Contoh B"}
-    assert villages["Desa Contoh A"].district_code == villages["Desa Contoh A2"].district_code
-    assert villages["Desa Contoh A"].district_code != villages["Desa Contoh B"].district_code
+def test_regions_toba_kepmendagri_kt188(seeded: Session) -> None:
+    """KT-188: seed memuat wilayah Kemendagri Kabupaten Toba asli, bukan wilayah sintetis."""
+    from app.models.wilayah import ReferenceVersion
+
+    (version,) = seeded.scalars(
+        select(ReferenceVersion).where(ReferenceVersion.kind == "WILAYAH")
+    ).all()
+    assert version.is_active is True and version.is_example is False
+    assert version.source_filename == "wilayah_toba_kepmendagri_2025.csv"
+    assert version.entry_counts == {"KECAMATAN": 16, "DESA": 231, "KELURAHAN": 13}
+    assert seeded.scalar(select(func.count()).select_from(District)) == 16
+    assert seeded.scalar(select(func.count()).select_from(Village)) == 244
+    assert all(d.code.startswith("12.12.") for d in seeded.scalars(select(District)))
+    villages = {v.code: v for v in seeded.scalars(select(Village))}
+    a, a2, b = villages["12.12.01.2003"], villages["12.12.01.2006"], villages["12.12.02.2003"]
+    assert (a.name, a2.name, b.name) == ("Hutanamora", "Matio", "Sintong Marnipi")
+    assert a.district_code == a2.district_code == "12.12.01"
+    assert b.district_code == "12.12.02"
+    assert seeded.get(District, "12.12.01").name == "Balige"
+    assert seeded.get(District, "12.12.02").name == "Laguboti"
+    _run(seeded)
+    assert [v.id for v in seeded.scalars(
+        select(ReferenceVersion).where(ReferenceVersion.kind == "WILAYAH")
+    )] == [version.id]
 
 
 def test_four_accounts_and_a2_without_operator(seeded: Session) -> None:
@@ -62,7 +80,7 @@ def test_four_accounts_and_a2_without_operator(seeded: Session) -> None:
     assert sorted(u.username for u in users) == [
         "operator.desa.a", "operator.desa.b", "pimpinan", "staf.dinas",
     ]
-    a2 = seeded.scalar(select(Village).where(Village.name == "Desa Contoh A2"))
+    a2 = seeded.get(Village, "12.12.01.2006")
     assert a2 is not None
     assert all(u.village_code != a2.code for u in users)
     assert all(SEED_PASSWORD not in u.password_hash for u in users)
